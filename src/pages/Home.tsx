@@ -236,7 +236,7 @@ function StoryCard({
       className={`story-card ${compact ? "story-compact" : ""}`}
       tabIndex={0}
       onClick={(event) => {
-        // 카드 안의 더 보기, 저장 버튼을 누를 때는 이동하지 않음
+        // 카드 안의 좋아요, 저장 버튼을 누를 때는 이동하지 않음
         if (!(event.target as HTMLElement).closest("button")) onSelect?.(story)
       }}
       onKeyDown={(event) => {
@@ -246,18 +246,17 @@ function StoryCard({
       }}
     >
       <div className="story-meta">
-        <span className={`avatar avatar-${storyTones[story.id % storyTones.length]}`}>
-          해
-        </span>
+        <span
+          className={`avatar avatar-${storyTones[story.id % storyTones.length]}`}
+          aria-hidden="true"
+        />
         <div>
           <AuthorName admin={story.isAdminAuthor} name="익명의 해방이" />
           <span>
-            <b>{story.category}</b> · {story.time}
+            {/* 글쓴이가 프로필에 설정한 연애 기간 (글 쓸 때 기준) */}
+            <b>{story.relationship}</b> · {story.time}
           </span>
         </div>
-        <button className="more-button" aria-label="더 보기">
-          •••
-        </button>
       </div>
       <h3>{story.title}</h3>
       <p>{preview(story.body)}</p>
