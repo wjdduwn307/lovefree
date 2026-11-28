@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   Navigate,
   Outlet,
@@ -116,6 +116,16 @@ async function myPostsLoader() {
   return { posts, signedIn }
 }
 
+// 브라우저 탭 제목. 제목을 안 넘기면(홈) 사이트 기본 제목을 씀
+const SITE_NAME = "연애해방"
+function usePageTitle(title?: string) {
+  useEffect(() => {
+    document.title = title
+      ? `${title} | ${SITE_NAME}`
+      : `${SITE_NAME} | 연애 고민, 함께 답을 찾는 곳`
+  }, [title])
+}
+
 function usePageNavigation() {
   const navigate = useNavigate()
   const promptLogin = usePromptLogin()
@@ -145,6 +155,20 @@ function RootLayout() {
   )
   const toastTimer = useRef<number | undefined>(undefined)
 
+  // 로그아웃하면 화면 가운데에 잠깐 안내를 띄움 (관리자 화면처럼 페이지가 바뀌어도 유지)
+  const [logoutNotice, setLogoutNotice] = useState(0)
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setLogoutNotice(Date.now())
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+  useEffect(() => {
+    if (!logoutNotice) return
+    const timer = window.setTimeout(() => setLogoutNotice(0), 1900)
+    return () => window.clearTimeout(timer)
+  }, [logoutNotice])
+
   const showToast = useCallback((message: string) => {
     window.clearTimeout(toastTimer.current)
     setToast({ id: Date.now(), message })
@@ -171,13 +195,43 @@ function RootLayout() {
             <Icon name="bookmark" size={18} /> {toast.message}
           </div>
         )}
+        {logoutNotice > 0 && (
+          <div
+            className="logout-notice"
+            key={logoutNotice}
+            role="status"
+            onClick={() => setLogoutNotice(0)}
+          >
+            <div className="logout-card">
+              <span className="brand-mark">
+                <Icon name="heart" size={22} />
+              </span>
+              <strong>로그아웃 되었습니다</strong>
+              <p>다음에 또 만나요</p>
+            </div>
+          </div>
+        )}
       </ToastContext>
     </LoginPromptContext>
   )
 }
 
 function RouteLoading() {
-  return <div className="route-status">불러오는 중이에요</div>
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      <span className="brand-mark is-beating">
+        <Icon name="heart" size={26} />
+      </span>
+      <p>
+        불러오는 중이에요
+        <span className="loading-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </p>
+    </div>
+  )
 }
 
 function RouteError() {
@@ -195,6 +249,7 @@ function RouteError() {
 }
 
 function HomeRoute() {
+  usePageTitle()
   return (
     <Home
       posts={useLoaderData<typeof fetchPosts>()}
@@ -206,6 +261,7 @@ function HomeRoute() {
 }
 
 function FeedRoute() {
+  usePageTitle("고민 피드")
   return (
     <Feed
       posts={useLoaderData<typeof fetchPosts>()}
@@ -216,6 +272,7 @@ function FeedRoute() {
 }
 
 function ReviewsRoute() {
+  usePageTitle("해결 후기")
   return (
     <FeedReviews
       posts={useLoaderData<typeof fetchPosts>()}
@@ -227,31 +284,37 @@ function ReviewsRoute() {
 
 function DetailRoute() {
   const data = useLoaderData<typeof detailLoader>()
+  usePageTitle(data.post.title)
   return <Detail {...data} onNavigate={usePageNavigation()} />
 }
 
 function ReviewDetailRoute() {
   const data = useLoaderData<typeof reviewDetailLoader>()
+  usePageTitle(`${data.post.title} - 해결 후기`)
   return <DetailwithReview {...data} onNavigate={usePageNavigation()} />
 }
 
 function WriteRoute() {
+  usePageTitle("고민 나누기")
   return <Write onNavigate={usePageNavigation()} />
 }
 
 function EditPostRoute() {
   const post = useLoaderData<typeof ownPostLoader>()
+  usePageTitle("글 수정")
   return <Write key={post.id} post={post} onNavigate={usePageNavigation()} />
 }
 
 function WriteReviewRoute() {
   const post = useLoaderData<typeof ownPostLoader>()
+  usePageTitle("후기 쓰기")
   return (
     <WriteReview key={post.id} post={post} onNavigate={usePageNavigation()} />
   )
 }
 
 function ProfileRoute() {
+  usePageTitle("프로필 설정")
   const profile = useLoaderData<typeof fetchMyProfile>()
   // 로그인 상태가 바뀌면 입력값을 새 프로필로 다시 채움
   return (
@@ -264,6 +327,7 @@ function ProfileRoute() {
 }
 
 function AdminRoute() {
+  usePageTitle("관리자")
   return (
     <Admin
       terms={useLoaderData<typeof adminLoader>()}
@@ -273,11 +337,13 @@ function AdminRoute() {
 }
 
 function SearchRoute() {
+  const data = useLoaderData<typeof searchLoader>()
+  usePageTitle(`‘${data.query}’ 검색 결과`)
   const openPost = useOpenPost(paths.feed)
   const openReview = useOpenPost(paths.reviews)
   return (
     <Search
-      {...useLoaderData<typeof searchLoader>()}
+      {...data}
       onNavigate={usePageNavigation()}
       onSelectPost={(post) =>
         post.resolution ? openReview(post) : openPost(post)
@@ -287,6 +353,7 @@ function SearchRoute() {
 }
 
 function MyPostsRoute() {
+  usePageTitle("내가 쓴 글")
   return (
     <MyPosts
       {...useLoaderData<typeof myPostsLoader>()}
@@ -297,6 +364,7 @@ function MyPostsRoute() {
 }
 
 function SavedRoute() {
+  usePageTitle("저장 목록")
   return (
     <Saved
       {...useLoaderData<typeof savedLoader>()}
