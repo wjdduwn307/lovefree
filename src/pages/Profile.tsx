@@ -104,7 +104,9 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                 <i />
                 <b />
               </div>
-              <strong className="profile-anon-name">익명의 해방이</strong>
+              <strong className="profile-anon-name">
+                {isAdmin ? "관리자 해방이" : "익명의 해방이"}
+              </strong>
               <h2>{session?.user.email ?? "로그인이 필요해요"}</h2>
               <p>
                 게시글과 댓글은 모두 익명으로 표시돼요.
