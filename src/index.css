@@ -364,12 +364,20 @@ a { color: inherit; text-decoration: none; }
 .privacy-note { display: flex; gap: 8px; margin-top: 23px; padding: 13px; border-radius: 13px; color: #7f6f75; background: #fff2f6; text-align: left; font-size: 8px; line-height: 1.55; }
 .privacy-note svg { flex: 0 0 auto; color: var(--pink); }
 .profile-form { padding: 29px; border-radius: 22px; }
-.profile-form-heading { display: flex; justify-content: space-between; align-items: end; padding-bottom: 22px; border-bottom: 1px solid #eee8ea; }
+.profile-form-heading { display: flex; justify-content: space-between; align-items: end; padding-bottom: 14px; border-bottom: 1px solid #eee8ea; }
 .profile-form-heading h2 { margin: 6px 0 0; font-size: 20px; letter-spacing: -.045em; }.profile-form-heading > span { color: #aaa0a4; font-size: 9px; }
-.profile-form fieldset { margin: 0; padding: 25px 0; border: 0; border-bottom: 1px solid #f0ebed; }
-.profile-form legend { margin-bottom: 14px; color: #4a3f43; font-size: 12px; font-weight: 800; }.profile-form legend span { margin-right: 5px; color: #d495a7; font-size: 9px; }
+/* 관계 정보 설정 항목 간격: padding 위쪽 = 회색 줄과 제목 사이, 아래쪽 = 선택란과 다음 줄 사이 */
+.profile-form fieldset { margin: 0; padding: 15px 0 15px; border: 0; border-bottom: 1px solid #f0ebed; }
+/* float: legend가 fieldset 테두리에 붙는 브라우저 기본 배치를 풀어줌. margin-bottom = 제목과 선택란 사이 */
+.profile-form legend { float: left; width: 100%; margin: 0 0 5px; padding: 0; color: #4a3f43; font-size: 12px; font-weight: 800; }
+.profile-form legend + * { clear: both; }.profile-form legend span { margin-right: 5px; color: #d495a7; font-size: 9px; }
 .option-grid { display: grid; gap: 8px; }
-.relationship-options { grid-template-columns: repeat(4, 1fr); }
+.relationship-choice { grid-template-columns: 1fr 2fr; }
+.period-inputs { display: flex; align-items: center; gap: 6px; color: inherit; font-size: 11px; }
+.period-number { position: static !important; width: 46px; height: 30px; padding: 0 6px; border: 1px solid #e9e2e4; border-radius: 8px; outline: 0; opacity: 1 !important; color: #4a3f43; background: #fff; font-family: inherit; font-size: 13px; font-weight: 700; text-align: center; }
+.period-number:focus { border-color: #efabc0; box-shadow: 0 0 0 3px rgba(237,21,86,.08); }
+.period-number::placeholder { color: #c9bdc1; font-weight: 500; }
+.feed2-relationship { font-style: normal; }
 .option-grid label { position: relative; display: flex; min-height: 47px; align-items: center; justify-content: center; border: 1px solid #e9e2e4; border-radius: 11px; color: #817579; background: #fff; cursor: pointer; font-size: 10px; font-weight: 600; }
 .option-grid label:hover, .option-grid label.selected { color: var(--pink); border-color: #efabc0; background: #fff4f7; }
 .option-grid input { position: absolute; opacity: 0; }
@@ -636,7 +644,6 @@ a { color: inherit; text-decoration: none; }
   .dashboard-intro, .dashboard-grid { max-width: calc(100% - 48px); }
   .dashboard-intro { gap: 30px; }.dashboard-grid { grid-template-columns: 1fr 340px; }
   .write-layout { grid-template-columns: minmax(0, 1fr) 270px; }
-  .relationship-options { grid-template-columns: repeat(2, 1fr); }
   .detail-author-panel { grid-template-columns: 46px 1fr; }
   .detail-author-panel dl { grid-column: 1 / -1; }
   .detail-author-panel dl div:first-child { border-left: 0; }
@@ -716,7 +723,6 @@ a { color: inherit; text-decoration: none; }
   .default-profile-avatar { width: 96px; height: 96px; }.default-profile-avatar span { top: 21px; left: 29px; }
   .profile-form { padding: 21px 17px; }
   .profile-form-heading { display: block; }.profile-form-heading > span { display: block; margin-top: 6px; }
-  .relationship-options { grid-template-columns: repeat(2, 1fr); }
   .gender-fields { display: block; }
   .gender-fields fieldset:first-child { border-bottom: 1px solid #f0ebed; }
   .profile-actions { position: sticky; bottom: 77px; z-index: 10; margin: 0 -7px; padding: 8px; border-radius: 15px; background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(63,42,49,.1); backdrop-filter: blur(10px); }

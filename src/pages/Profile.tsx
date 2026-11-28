@@ -4,6 +4,12 @@ import {
   saveMyProfile,
   type MyProfile,
 } from "../data/feedPosts"
+import {
+  formatRelationship,
+  MAX_MONTHS,
+  MAX_YEARS,
+  parseRelationship,
+} from "../lib/relationship"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
 import type { Page } from "../types"
@@ -16,6 +22,15 @@ type ScreenProps = {
 }
 
 const avatarThemes = ["coral", "blue", "violet", "mint"]
+const NONE = "선택 안 함"
+const genderOptions = [NONE, "여성", "남성", "기타"]
+
+// 숫자만 남기고 최댓값을 넘지 않게 함
+function toNumberText(value: string, max: number) {
+  const digits = value.replace(/\D/g, "").slice(0, 2)
+  if (!digits) return ""
+  return String(Math.min(Number(digits), max))
+}
 
 // 같은 사용자 ID는 항상 같은 색이 되도록 ID를 숫자로 바꿔서 색을 고름
 function getAvatarTheme(userId?: string) {
@@ -32,12 +47,14 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   const session = useSession()
   const isAdmin = useIsAdmin()
   const avatarTheme = getAvatarTheme(session?.user.id)
-  const [relationship, setRelationship] = useState(
-    profile?.relationship ?? "1년 이상 3년 미만",
-  )
-  const [myGender, setMyGender] = useState(profile?.myGender ?? "여성")
+  // 처음 설정하거나 예전 형식(구간)으로 저장된 경우에는 '선택 안 함'에서 시작
+  const savedPeriod = parseRelationship(profile?.relationship)
+  const [periodNone, setPeriodNone] = useState(!savedPeriod)
+  const [years, setYears] = useState(savedPeriod?.years ?? "")
+  const [months, setMonths] = useState(savedPeriod?.months ?? "")
+  const [myGender, setMyGender] = useState(profile?.myGender ?? NONE)
   const [partnerGender, setPartnerGender] = useState(
-    profile?.partnerGender ?? "남성",
+    profile?.partnerGender ?? NONE,
   )
   const [saved, setSaved] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
@@ -50,6 +67,8 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
     }
 
     try {
+      const relationship = periodNone ? null : formatRelationship(years, months)
+      if (!periodNone && !relationship) setPeriodNone(true)
       await saveMyProfile({ relationship, myGender, partnerGender })
       setSaved(true)
       window.setTimeout(() => setSaved(false), 2200)
@@ -67,7 +86,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
             <Icon name="user" size={22} />
           </span>
           <div>
-            <span className="section-kicker">MY RELATIONSHIP</span>
+            <span className="section-kicker">PROFILE SETTINGS</span>
             <h1>프로필 설정</h1>
             <p>우리 관계에 맞는 이야기와 장소를 더 잘 추천해드릴게요.</p>
           </div>
@@ -146,8 +165,8 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
           <form className="profile-form" onSubmit={handleSave}>
             <div className="profile-form-heading">
               <div>
-                <span className="section-kicker">ABOUT US</span>
-                <h2>우리 관계에 대해 알려주세요</h2>
+                <span className="section-kicker">RELATIONSHIP SETTINGS</span>
+                <h2>관계 정보 설정</h2>
               </div>
               <span>모든 항목은 선택 사항이에요</span>
             </div>
@@ -156,28 +175,55 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
               <legend>
                 <span>01</span> 연애 기간
               </legend>
-              <div className="option-grid relationship-options">
-                {[
-                  "3개월 미만",
-                  "3개월 이상 1년 미만",
-                  "1년 이상 3년 미만",
-                  "3년 이상",
-                ].map((item) => (
-                  <label
-                    className={relationship === item ? "selected" : ""}
-                    key={item}
-                  >
+              <div className="option-grid relationship-choice">
+                <label className={periodNone ? "selected" : ""}>
+                  <input
+                    type="radio"
+                    name="relationship"
+                    checked={periodNone}
+                    onChange={() => setPeriodNone(true)}
+                  />
+                  <span>{NONE}</span>
+                  <i />
+                </label>
+                <label
+                  className={`period-option ${periodNone ? "" : "selected"}`}
+                >
+                  <input
+                    type="radio"
+                    name="relationship"
+                    aria-label="연애 기간 직접 입력"
+                    checked={!periodNone}
+                    onChange={() => setPeriodNone(false)}
+                  />
+                  <span className="period-inputs">
                     <input
-                      type="radio"
-                      name="relationship"
-                      value={item}
-                      checked={relationship === item}
-                      onChange={() => setRelationship(item)}
+                      className="period-number"
+                      inputMode="numeric"
+                      placeholder="0"
+                      aria-label="연애 기간 년"
+                      value={years}
+                      onFocus={() => setPeriodNone(false)}
+                      onChange={(event) =>
+                        setYears(toNumberText(event.target.value, MAX_YEARS))
+                      }
                     />
-                    <span>{item}</span>
-                    <i />
-                  </label>
-                ))}
+                    년
+                    <input
+                      className="period-number"
+                      inputMode="numeric"
+                      placeholder="0"
+                      aria-label="연애 기간 개월"
+                      value={months}
+                      onFocus={() => setPeriodNone(false)}
+                      onChange={(event) =>
+                        setMonths(toNumberText(event.target.value, MAX_MONTHS))
+                      }
+                    />
+                    개월
+                  </span>
+                  <i />
+                </label>
               </div>
             </fieldset>
 
@@ -187,7 +233,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   <span>02</span> 나의 성별
                 </legend>
                 <div className="option-grid gender-options">
-                  {["여성", "남성", "기타", "선택 안 함"].map((item) => (
+                  {genderOptions.map((item) => (
                     <label
                       className={myGender === item ? "selected" : ""}
                       key={item}
@@ -210,7 +256,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   <span>03</span> 상대방 성별
                 </legend>
                 <div className="option-grid gender-options">
-                  {["여성", "남성", "기타", "선택 안 함"].map((item) => (
+                  {genderOptions.map((item) => (
                     <label
                       className={partnerGender === item ? "selected" : ""}
                       key={item}

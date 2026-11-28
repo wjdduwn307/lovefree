@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { FeedPost } from "../data/feedPosts"
+import { displayRelationship } from "../lib/relationship"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
 
@@ -12,6 +13,7 @@ export function FeedCard({
   post: FeedPost
   onSelect: (post: FeedPost) => void
 }) {
+  const relationship = displayRelationship(post.relationship)
   return (
     <button className="feed2-card" onClick={() => onSelect(post)}>
       <span
@@ -22,6 +24,12 @@ export function FeedCard({
       <div className="feed2-card-content">
         <div className="feed2-meta">
           <AuthorName admin={post.isAdminAuthor} name="익명의 해방이" />
+          {relationship && (
+            <>
+              <i />
+              <em className="feed2-relationship">{relationship}</em>
+            </>
+          )}
           <i />
           <time>{post.time}</time>
           <span>{post.category}</span>

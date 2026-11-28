@@ -1,5 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from "react"
 import type { FeedPost } from "../data/feedPosts"
+import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
@@ -231,6 +232,7 @@ function StoryCard({
   compact?: boolean
   onSelect?: (post: { id: number }) => void
 }) {
+  const relationship = displayRelationship(story.relationship)
   return (
     <article
       className={`story-card ${compact ? "story-compact" : ""}`}
@@ -254,7 +256,12 @@ function StoryCard({
           <AuthorName admin={story.isAdminAuthor} name="익명의 해방이" />
           <span>
             {/* 글쓴이가 프로필에 설정한 연애 기간 (글 쓸 때 기준) */}
-            <b>{story.relationship}</b> · {story.time}
+            {relationship && (
+              <>
+                <b>{relationship}</b> ·{" "}
+              </>
+            )}
+            {story.time}
           </span>
         </div>
       </div>

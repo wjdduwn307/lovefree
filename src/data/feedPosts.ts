@@ -13,7 +13,8 @@ export type FeedPost = {
   title: string
   body: string
   time: string
-  relationship: string
+  // 글쓴이 프로필의 연애 기간(글 쓸 때 기준). 화면에는 displayRelationship으로 표시
+  relationship: string | null
   authorGender: string
   partnerGender: string
   comments: number
@@ -27,7 +28,7 @@ export type FeedPost = {
 
 export type PostComment = {
   id: number
-  relationship: string
+  relationship: string | null
   time: string
   text: string
   isMine: boolean
@@ -109,7 +110,7 @@ function toPost(row: PostRow): FeedPost {
     title: row.title,
     body: row.body,
     time: relativeTime(row.created_at),
-    relationship: row.relationship ?? MISSING,
+    relationship: row.relationship,
     authorGender: row.author_gender ?? MISSING,
     partnerGender: row.partner_gender ?? MISSING,
     comments: row.comment_count,
@@ -249,7 +250,7 @@ export async function fetchComments(postId: number): Promise<PostComment[]> {
   if (error) throw error
   return (data as CommentRow[]).map((row) => ({
     id: row.id,
-    relationship: row.relationship ?? MISSING,
+    relationship: row.relationship,
     time: relativeTime(row.created_at),
     text: row.body,
     isMine: row.is_mine,

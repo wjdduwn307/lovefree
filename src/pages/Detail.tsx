@@ -13,6 +13,7 @@ import {
   type Resolution,
 } from "../data/feedPosts"
 import { useIsAdmin } from "../lib/useIsAdmin"
+import { displayRelationship } from "../lib/relationship"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
 import LikeButton from "./LikeButton"
@@ -137,7 +138,7 @@ export default function Detail({
             <dl>
               <div>
                 <dt>연애 기간</dt>
-                <dd>{post.relationship}</dd>
+                <dd>{displayRelationship(post.relationship) ?? "미입력"}</dd>
               </div>
               <div>
                 <dt>글쓴이</dt>
@@ -257,7 +258,9 @@ export default function Detail({
                   name={post.isMine ? "글쓴 해방이" : "해방이"}
                   highlight={post.isMine}
                 />
-                <span>{myProfile?.relationship ?? "연애 기간 미입력"}</span>
+                <span>
+                  {displayRelationship(myProfile?.relationship) ?? "연애 기간 미입력"}
+                </span>
               </div>
               <textarea
                 maxLength={500}
@@ -293,7 +296,9 @@ export default function Detail({
                       name={item.isAuthor ? "글쓴 해방이" : "해방이"}
                       highlight={item.isAuthor}
                     />
-                    <span>{item.relationship}</span>
+                    {displayRelationship(item.relationship) && (
+                      <span>{displayRelationship(item.relationship)}</span>
+                    )}
                     <i />
                     <time>{item.time}</time>
                   </div>
