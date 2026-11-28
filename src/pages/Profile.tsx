@@ -88,7 +88,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
           <div>
             <span className="section-kicker">PROFILE SETTINGS</span>
             <h1>프로필 설정</h1>
-            <p>우리 관계에 맞는 이야기와 장소를 더 잘 추천해드릴게요.</p>
+            <p>기본 정보를 설정하고 해방이들과 더욱 공감해 보세요.</p>
           </div>
         </section>
 
@@ -104,12 +104,10 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                 <i />
                 <b />
               </div>
-              <span className="fixed-image-badge">연애해방 기본 이미지</span>
+              <strong className="profile-anon-name">익명의 해방이</strong>
               <h2>{session?.user.email ?? "로그인이 필요해요"}</h2>
               <p>
-                게시글과 댓글에는 이메일 대신
-                <br />
-                <strong>‘익명의 해방이’</strong>로 표시돼요.
+                게시글과 댓글은 모두 익명으로 표시돼요.
               </p>
               <div className="privacy-note">
                 <Icon name="sparkle" size={17} />
