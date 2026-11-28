@@ -60,8 +60,17 @@ export default function LoginModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div className="w-80 rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
-        {notice && <p className="mb-3 text-sm font-bold text-pink-500">{notice}</p>}
+      <div className="relative w-80 rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
+        <button
+          className="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          onClick={onClose}
+          aria-label="닫기"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        {notice && <p className="mb-3 pr-8 text-sm font-bold text-pink-500">{notice}</p>}
         <h2 className="mb-1 text-lg font-bold">로그인</h2>
         <p className="mb-5 text-sm text-gray-500">
           {KAKAO_ENABLED
