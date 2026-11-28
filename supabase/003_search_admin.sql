@@ -243,4 +243,4 @@ join public.posts p on p.id = c.post_id;
 
 -- 6. 관리자 등록.
 insert into public.admins (user_id)
-select id from auth.users where email = 'jeungyeoju@gmail.com';
+select id from auth.users where email = 'juyeojeung@gmail.com';
