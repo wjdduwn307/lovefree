@@ -4,7 +4,6 @@ import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
-import { useToast } from "../lib/toast"
 import { usePromptLogin } from "../lib/loginPrompt"
 import LoginModal from "./LoginModal"
 import LikeButton from "./LikeButton"
@@ -350,8 +349,9 @@ export function MobileNav({
   )
 }
 
-// 연애해방 카페(3D 실시간 대화 공간) 주소. .env에 VITE_CAFE_URL로 넣어주세요
-const CAFE_URL = import.meta.env.VITE_CAFE_URL as string | undefined
+// 연애해방 카페(3D 실시간 대화 공간). 별도 Vercel 프로젝트(lovefree-cafe)를
+// vercel.json에서 이 사이트의 /cafe/ 주소로 연결해, 로그인 정보를 그대로 함께 씀
+const CAFE_URL = "/cafe/"
 const SLIDE_INTERVAL = 6000
 
 function CafeSlide({ onEnter }: { onEnter: () => void }) {
@@ -364,7 +364,7 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
     <section className="hero-cafe" aria-label="연애해방 카페">
       <img
         className="hero-cafe-bg"
-        src="/cafe/cafe-hero.jpg"
+        src="/home/cafe-hero.jpg"
         alt=""
         draggable={false}
       />
@@ -387,7 +387,6 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
 
 // 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
 function HeroCarousel({ children }: { children: ReactNode }) {
-  const showToast = useToast()
   const promptLogin = usePromptLogin()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -397,10 +396,6 @@ function HeroCarousel({ children }: { children: ReactNode }) {
   async function enterCafe() {
     if (!(await isSignedIn())) {
       promptLogin("로그인 후 카페에 입장할 수 있어요")
-      return
-    }
-    if (!CAFE_URL) {
-      showToast("연애해방 카페는 곧 문을 열어요")
       return
     }
     // 카페는 이 사이트(React 라우터) 밖의 앱이라 페이지를 새로 불러옴

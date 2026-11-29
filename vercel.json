@@ -1,3 +1,8 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/cafe", "destination": "https://lovefree-cafe.vercel.app/index.html" },
+    { "source": "/cafe/", "destination": "https://lovefree-cafe.vercel.app/index.html" },
+    { "source": "/cafe/:path+", "destination": "https://lovefree-cafe.vercel.app/:path+" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
