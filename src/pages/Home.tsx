@@ -1,9 +1,10 @@
-import { useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import type { FeedPost } from "../data/feedPosts"
 import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
+import { useToast } from "../lib/toast"
 import LoginModal from "./LoginModal"
 import LikeButton from "./LikeButton"
 import SaveButton from "./SaveButton"
@@ -348,6 +349,163 @@ export function MobileNav({
   )
 }
 
+// 연애해방 카페(3D 실시간 대화 공간) 주소. .env에 VITE_CAFE_URL로 넣어주세요
+const CAFE_URL = import.meta.env.VITE_CAFE_URL as string | undefined
+const SLIDE_INTERVAL = 6000
+
+function CafeSlide({ onEnter }: { onEnter: () => void }) {
+  const label = (
+    <>
+      입장하기 <Icon name="arrow" size={18} />
+    </>
+  )
+  return (
+    <section className="hero-cafe" aria-label="연애해방 카페">
+      <img
+        className="hero-cafe-bg"
+        src="/cafe/cafe-hero.jpg"
+        alt=""
+        draggable={false}
+      />
+      <div className="hero-cafe-scrim" />
+      <div className="hero-cafe-copy">
+        <span className="hero-cafe-live">
+          <i aria-hidden="true" /> LIVE CAFE
+        </span>
+        <h1>
+          연애해방 <em>cafe</em>
+        </h1>
+        <p>실시간으로 해방이들과 해방's talk</p>
+        {CAFE_URL ? (
+          <a className="hero-cafe-button" href={CAFE_URL}>
+            {label}
+          </a>
+        ) : (
+          <button className="hero-cafe-button" onClick={onEnter}>
+            {label}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+// 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
+function HeroCarousel({ children }: { children: ReactNode }) {
+  const showToast = useToast()
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchStart = useRef<number | null>(null)
+  const slides = [
+    <CafeSlide
+      key="cafe"
+      onEnter={() => showToast("연애해방 카페는 곧 문을 열어요")}
+    />,
+    <div key="intro" className="hero-slide-intro">
+      {children}
+    </div>,
+  ]
+  const count = slides.length
+
+  useEffect(() => {
+    if (paused) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const timer = window.setTimeout(
+      () => setIndex((i) => (i + 1) % count),
+      SLIDE_INTERVAL,
+    )
+    return () => window.clearTimeout(timer)
+  }, [index, paused, count])
+
+  function onTouchEnd(x: number) {
+    if (touchStart.current === null) return
+    const dx = x - touchStart.current
+    touchStart.current = null
+    if (Math.abs(dx) < 40) return
+    setIndex((i) => (i + (dx < 0 ? 1 : count - 1)) % count)
+  }
+
+  // 트랙패드 두 손가락 가로 스와이프로 넘기기.
+  // 한 번 쓸어넘기면 관성 스크롤이 끝날 때까지 잠가서 한 장씩만 넘어가게 함
+  const carouselRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = carouselRef.current
+    if (!el) return
+    let travelled = 0
+    let locked = false
+    let idleTimer: number | undefined
+
+    function onWheel(e: WheelEvent) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return // 세로 스크롤은 그대로
+      e.preventDefault() // 브라우저 '뒤로 가기' 제스처 방지
+      window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(() => {
+        locked = false
+        travelled = 0
+      }, 220)
+      if (locked) return
+      travelled += e.deltaX
+      if (Math.abs(travelled) < 45) return
+      const step = travelled > 0 ? 1 : count - 1
+      setIndex((i) => (i + step) % count)
+      locked = true
+    }
+
+    el.addEventListener("wheel", onWheel, { passive: false })
+    return () => {
+      el.removeEventListener("wheel", onWheel)
+      window.clearTimeout(idleTimer)
+    }
+  }, [count])
+
+  return (
+    <div
+      ref={carouselRef}
+      className="hero-carousel"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(e) => (touchStart.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => onTouchEnd(e.changedTouches[0].clientX)}
+    >
+      <div
+        className="hero-carousel-track"
+        style={{ transform: `translateX(-${index * 100}%)` }}
+      >
+        {slides.map((slide, i) => (
+          <div
+            className="hero-carousel-slide"
+            key={slide.key}
+            aria-roledescription="slide"
+            aria-label={`${i + 1} / ${count}`}
+            aria-hidden={i !== index}
+            inert={i !== index}
+          >
+            {slide}
+          </div>
+        ))}
+      </div>
+      <div
+        className={`hero-carousel-dots ${index === 0 ? "on-dark" : ""}`}
+        role="tablist"
+      >
+        {slides.map((slide, i) => (
+          <button
+            key={slide.key}
+            role="tab"
+            aria-selected={i === index}
+            aria-label={`${i + 1}번째 화면 보기`}
+            className={i === index ? "active" : ""}
+            onClick={() => setIndex(i)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function Home({
   posts,
   onNavigate,
@@ -365,6 +523,7 @@ export default function Home({
     <div className="candidate-page page-b page-b-white">
       <Header onNavigate={onNavigate} />
       <main>
+        <HeroCarousel>
         <section className="hero-b">
           <div className="soft-shape shape-one" />
           <div className="soft-shape shape-two" />
@@ -396,6 +555,7 @@ export default function Home({
             </div>
           </div>
         </section>
+        </HeroCarousel>
 
         <section className="b-content-section" id="feed">
           <div className="b-feed-column">

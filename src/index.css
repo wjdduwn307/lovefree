@@ -264,6 +264,58 @@ a { color: inherit; text-decoration: none; }
 .page-b-white .shape-two { background: rgba(220,237,239,.65); }
 .page-b-white .hero-b-proof { border-color: #eee4e7; background: rgba(255,255,255,.9); box-shadow: 0 14px 36px rgba(64,43,50,.07); }
 .page-b-white .b-content-section { background: #fff; }
+
+/* Home hero carousel — 1) 카페 입장 2) 소개 */
+.hero-carousel { position: relative; height: clamp(380px, 44vw, 540px); overflow: hidden; overscroll-behavior-x: none; background: #f6ece6; }
+.hero-carousel-track { display: flex; height: 100%; transition: transform .7s cubic-bezier(.65,0,.35,1); }
+.hero-carousel-slide { flex: 0 0 100%; height: 100%; min-width: 0; }
+.hero-slide-intro, .hero-slide-intro .hero-b, .page-b-white .hero-slide-intro .hero-b { height: 100%; min-height: 0; }
+.hero-carousel-dots { position: absolute; left: 50%; bottom: 22px; z-index: 5; display: flex; gap: 8px; align-items: center; transform: translateX(-50%); }
+.hero-carousel-dots button {
+  width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: rgba(36,29,32,.2);
+  transition: width .35s ease, background .35s ease;
+}
+.hero-carousel-dots button.active { width: 34px; background: var(--pink); }
+.hero-carousel-dots.on-dark button { background: rgba(255,255,255,.55); }
+.hero-carousel-dots.on-dark button.active { background: #fff; }
+.hero-carousel-dots button:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+
+.hero-cafe { position: relative; display: grid; height: 100%; place-items: center; overflow: hidden; color: #fff; text-align: center; }
+.hero-cafe-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; user-select: none; filter: blur(1.5px) saturate(1.05); transform: scale(1.04); animation: cafe-drift 18s ease-in-out infinite alternate; }
+.hero-cafe-scrim {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 55% 65% at 50% 52%, rgba(58,30,40,.58), transparent 78%),
+    linear-gradient(180deg, rgba(40,22,29,.25), rgba(40,22,29,.1) 40%, rgba(40,22,29,.45));
+}
+.hero-cafe-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
+.hero-cafe-live {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.4); border-radius: 999px;
+  background: rgba(255,255,255,.14); backdrop-filter: blur(6px); font-size: 11px; font-weight: 800; letter-spacing: .18em;
+}
+.hero-cafe-live i { width: 7px; height: 7px; border-radius: 50%; background: #ff4f86; box-shadow: 0 0 0 0 rgba(255,79,134,.7); animation: cafe-live 1.8s ease-out infinite; }
+.hero-cafe h1 { margin: 16px 0 10px; font-size: clamp(40px, 6vw, 76px); font-weight: 800; line-height: 1.05; letter-spacing: -.06em; text-shadow: 0 4px 30px rgba(40,20,28,.45); }
+.hero-cafe h1 em { color: #ffc2d4; font-style: normal; letter-spacing: -.02em; }
+.hero-cafe-copy > p { margin: 0 0 28px; font-size: clamp(14px, 1.4vw, 17px); font-weight: 600; text-shadow: 0 2px 14px rgba(40,20,28,.5); }
+.hero-cafe-button {
+  display: inline-flex; min-width: 220px; height: 54px; padding: 0 28px; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid rgba(255,255,255,.55); border-radius: 14px; color: #fff; background: rgba(255,255,255,.18); backdrop-filter: blur(10px);
+  font-size: 15px; font-weight: 800; transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.hero-cafe-button:hover { color: var(--pink); background: #fff; transform: translateY(-2px); }
+.hero-cafe-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes cafe-drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+@keyframes cafe-live { 70% { box-shadow: 0 0 0 8px rgba(255,79,134,0); } 100% { box-shadow: 0 0 0 0 rgba(255,79,134,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-carousel-track { transition: none; }
+  .hero-cafe-bg, .hero-cafe-live i { animation: none; }
+}
+@media (max-width: 680px) {
+  .hero-carousel { height: 440px; }
+  .page-b-white .hero-slide-intro .hero-b { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding-bottom: 44px; }
+  .hero-cafe-bg { object-position: 40% 50%; }
+  .hero-cafe-button { min-width: 200px; height: 50px; }
+}
 .page-b-white .b-story-list .story-compact {
   border-color: #ebe6e8; background: #fff; box-shadow: 0 8px 26px rgba(55,39,44,.045);
 }
