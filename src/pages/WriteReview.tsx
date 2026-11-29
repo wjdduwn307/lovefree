@@ -9,8 +9,6 @@ import { useIsAdmin } from "../lib/useIsAdmin"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
 
-const CHANGE_FIELDS = 3
-
 export default function WriteReview({
   post,
   onNavigate,
@@ -23,22 +21,14 @@ export default function WriteReview({
   const existing = post.resolution
   const [title, setTitle] = useState(existing?.title ?? "")
   const [body, setBody] = useState(existing?.body ?? "")
-  const [changed, setChanged] = useState(() =>
-    Array.from(
-      { length: CHANGE_FIELDS },
-      (_, index) => existing?.changed[index] ?? "",
-    ),
-  )
+  const [tip, setTip] = useState(existing?.changed[0] ?? "")
   const [submitting, setSubmitting] = useState(false)
 
   const canPublish =
-    title.trim().length >= 5 && body.trim().length >= 20 && !submitting
-
-  function updateChange(index: number, value: string) {
-    setChanged((current) =>
-      current.map((item, itemIndex) => (itemIndex === index ? value : item)),
-    )
-  }
+    title.trim().length >= 5 &&
+    body.trim().length >= 20 &&
+    tip.trim().length >= 5 &&
+    !submitting
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -47,7 +37,8 @@ export default function WriteReview({
     const input = {
       title: title.trim(),
       body: body.trim(),
-      changed: changed.map((item) => item.trim()).filter(Boolean),
+      // 한 줄 해결방법 Tip은 기존 changed 배열의 첫 칸에 저장
+      changed: [tip.trim()],
     }
     setSubmitting(true)
     try {
@@ -103,24 +94,18 @@ export default function WriteReview({
                 {body.length.toLocaleString()} / 2,000
               </span>
             </div>
-            <div className="field-group">
-              <label htmlFor="review-change-0">
-                우리 사이에 생긴 변화 <span>선택</span>
+            <div className="field-group tip-field">
+              <label htmlFor="review-tip">
+                한 줄 해결방법 Tip <span className="required">필수</span>
               </label>
-              <div className="change-fields">
-                {changed.map((item, index) => (
-                  <input
-                    id={`review-change-${index}`}
-                    key={index}
-                    maxLength={40}
-                    placeholder="예) 서운함을 쌓아두지 않고 먼저 설명하기"
-                    value={item}
-                    onChange={(event) =>
-                      updateChange(index, event.target.value)
-                    }
-                  />
-                ))}
-              </div>
+              <input
+                id="review-tip"
+                maxLength={60}
+                placeholder="예) 서운할 땐 쌓아두지 말고 그날 바로 말하기"
+                value={tip}
+                onChange={(event) => setTip(event.target.value)}
+              />
+              <span className="character-count">{tip.length} / 60</span>
             </div>
           </div>
 
@@ -169,7 +154,7 @@ export default function WriteReview({
               </button>
             </div>
             <p className="publish-hint">
-              제목 5자, 본문 20자 이상 작성하면 올릴 수 있어요.
+              제목 5자, 본문 20자, 한 줄 Tip 5자 이상 작성하면 올릴 수 있어요.
             </p>
           </aside>
         </form>

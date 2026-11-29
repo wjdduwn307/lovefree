@@ -199,6 +199,14 @@ export default function Detail({
               </div>
               <p className="resolution-label">이 고민을 나눈 뒤</p>
               <h2>{resolution.title}</h2>
+              {resolution.changed[0] && (
+                <div className="resolution-tip">
+                  <span className="resolution-tip-label">
+                    한 줄 해결 Tip
+                  </span>
+                  <p>{resolution.changed[0]}</p>
+                </div>
+              )}
               <div className="resolution-body">
                 {resolution.body
                   .split("\n")
@@ -206,18 +214,6 @@ export default function Detail({
                     line ? <p key={index}>{line}</p> : <br key={index} />,
                   )}
               </div>
-              {resolution.changed.length > 0 && (
-                <div className="resolution-changes">
-                  <span>우리 사이에 생긴 변화</span>
-                  <div>
-                    {resolution.changed.map((item) => (
-                      <p key={item}>
-                        <Icon name="heart" size={14} /> {item}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              )}
               {post.isMine && (
                 <div className="owner-actions">
                   <button onClick={() => navigate(`/feed/${post.id}/review`)}>

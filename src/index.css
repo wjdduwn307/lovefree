@@ -360,6 +360,8 @@ a { color: inherit; text-decoration: none; }
 .field-group:last-child { margin-bottom: 0; }
 .field-group > label { display: block; margin-bottom: 11px; color: #40363a; font-size: 13px; font-weight: 800; }
 .field-group > label span { margin-left: 4px; color: #ad9fa4; font-size: 10px; font-weight: 500; }
+.field-group > label span.required { color: var(--pink); font-weight: 700; }
+.tip-field input { border-color: #f2c3d1; background: #fffafb; }
 .topic-selector { display: flex; flex-wrap: wrap; gap: 7px; }
 .topic-selector button { padding: 8px 12px; border: 1px solid #e9e2e4; border-radius: 10px; color: #796e72; background: #fff; font-size: 11px; font-weight: 600; }
 .topic-selector button:hover, .topic-selector button.selected { color: var(--pink); border-color: #f2afc2; background: #fff3f7; }
@@ -524,10 +526,10 @@ a { color: inherit; text-decoration: none; }
 .resolution-card-heading { display: flex; align-items: center; justify-content: space-between; }.resolution-card-heading time { color: #a09699; font-size: 9px; }
 .resolution-label { margin: 23px 0 5px; color: #9a8e92; font-size: 9px; font-weight: 700; }
 .resolution-card h2 { margin: 0; font-size: 24px; letter-spacing: -.05em; }
+.resolution-tip { margin-top: 18px; }
+.resolution-tip-label { display: block; margin-bottom: 8px; color: var(--pink); font-size: 11px; font-weight: 800; }
+.resolution-tip p { margin: 0; padding: 15px 18px; border: 1px solid #f2c3d1; border-radius: 12px; color: #40363a; background: #fff; font-size: 14px; font-weight: 400; line-height: 1.6; word-break: keep-all; }
 .resolution-body { max-width: 850px; padding: 23px 0 25px; color: #62575b; font-size: 12px; line-height: 1.85; }.resolution-body p { margin: 0; }
-.resolution-changes { padding: 17px 19px; border: 1px solid #e5dfe1; border-radius: 14px; background: rgba(255,255,255,.75); }
-.resolution-changes > span { display: block; margin-bottom: 10px; color: #95888d; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
-.resolution-changes > div { display: flex; gap: 9px; flex-wrap: wrap; }.resolution-changes p { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 7px 10px; border-radius: 9px; color: #6d5f64; background: #fff0f4; font-size: 9px; font-weight: 600; }.resolution-changes svg { color: var(--pink); fill: rgba(237,21,86,.08); }
 
 /* Resolution feed */
 .reviews-main { max-width: none; }
@@ -589,7 +591,6 @@ a { color: inherit; text-decoration: none; }
 .comment-actions { display: flex; align-items: center; gap: 12px; }
 .comment-edit textarea { width: 100%; min-height: 72px; margin: 10px 0 7px; padding: 10px; resize: vertical; border: 1px solid #e9e2e4; border-radius: 10px; outline: 0; color: #41363a; background: #fff; font-family: inherit; font-size: 11px; line-height: 1.65; }
 .comment-edit textarea:focus { border-color: #ee8fac; box-shadow: 0 0 0 3px #fff0f4; }
-.change-fields { display: grid; gap: 8px; }
 .b-story-list .story-card { cursor: pointer; }
 .story-stats button.is-saved, .detail-reactions .detail-bookmark.is-saved { color: #211d1f; }
 .like-pop svg { animation: heart-pop .5s cubic-bezier(.17,.89,.32,1.4); }
@@ -801,7 +802,7 @@ a { color: inherit; text-decoration: none; }
   .comment-form { grid-template-columns: 1fr; }.comment-my-avatar { display: none; }
   .resolution-section { padding-top: 34px; }.resolution-connector { height: 34px; }
   .resolution-card { padding: 23px 18px; border-radius: 18px; }.resolution-card h2 { font-size: 20px; }.resolution-body { padding: 19px 0 21px; font-size: 11px; }
-  .resolution-changes > div { display: grid; }.resolution-changes p { width: 100%; }
+  .resolution-tip p { padding: 13px 15px; font-size: 13px; }
   .review-feed-card { grid-template-columns: 1fr; }.review-flow-line { height: 25px; background: linear-gradient(90deg, #faf8f8 0 49%, #eee8ea 49% 51%, #fff 51%); }.review-feed-origin h2, .review-feed-result h3, .review-feed-result > p { white-space: normal; }.review-feed-origin, .review-feed-result { padding: 16px; }
   .reviews-alt-main, .saved-main { min-height: auto; padding: 32px 16px 88px; }
   .reviews-alt-hero { align-items: start; padding-top: 5px; }.reviews-alt-hero h1 { font-size: 27px; }
