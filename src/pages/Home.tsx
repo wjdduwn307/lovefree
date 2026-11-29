@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
-import type { FeedPost } from "../data/feedPosts"
+import { isSignedIn, type FeedPost } from "../data/feedPosts"
 import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
 import { useToast } from "../lib/toast"
+import { usePromptLogin } from "../lib/loginPrompt"
 import LoginModal from "./LoginModal"
 import LikeButton from "./LikeButton"
 import SaveButton from "./SaveButton"
@@ -376,15 +377,9 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
           연애해방 <em>cafe</em>
         </h1>
         <p>실시간으로 해방이들과 해방's talk</p>
-        {CAFE_URL ? (
-          <a className="hero-cafe-button" href={CAFE_URL}>
-            {label}
-          </a>
-        ) : (
-          <button className="hero-cafe-button" onClick={onEnter}>
-            {label}
-          </button>
-        )}
+        <button className="hero-cafe-button" onClick={onEnter}>
+          {label}
+        </button>
       </div>
     </section>
   )
@@ -393,14 +388,27 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
 // 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
 function HeroCarousel({ children }: { children: ReactNode }) {
   const showToast = useToast()
+  const promptLogin = usePromptLogin()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchStart = useRef<number | null>(null)
+
+  // 로그인한 사람만 입장. 안 했으면 로그인 창을 띄움 (로그인 후엔 홈으로 돌아옴)
+  async function enterCafe() {
+    if (!(await isSignedIn())) {
+      promptLogin("로그인 후 카페에 입장할 수 있어요")
+      return
+    }
+    if (!CAFE_URL) {
+      showToast("연애해방 카페는 곧 문을 열어요")
+      return
+    }
+    // 카페는 이 사이트(React 라우터) 밖의 앱이라 페이지를 새로 불러옴
+    window.location.assign(CAFE_URL)
+  }
+
   const slides = [
-    <CafeSlide
-      key="cafe"
-      onEnter={() => showToast("연애해방 카페는 곧 문을 열어요")}
-    />,
+    <CafeSlide key="cafe" onEnter={enterCafe} />,
     <div key="intro" className="hero-slide-intro">
       {children}
     </div>,
