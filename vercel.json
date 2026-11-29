@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/cafe", "destination": "/" },
-    { "source": "/cafe/:path*", "destination": "/:path*" }
+    { "source": "/cafe", "destination": "/index.html" },
+    { "source": "/cafe/", "destination": "/index.html" },
+    { "source": "/cafe/:path+", "destination": "/:path+" }
   ]
 }
