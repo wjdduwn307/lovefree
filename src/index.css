@@ -553,6 +553,8 @@ a { color: inherit; text-decoration: none; }
 .saved-library-card:hover { border-color: #ecadc0; box-shadow: 0 13px 30px rgba(76,44,54,.075); transform: translateY(-2px); }
 .saved-library-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; color: var(--pink); background: #fff0f4; }.saved-library-icon svg { fill: rgba(237,21,86,.08); }
 .saved-library-card b, .saved-library-card small { display: block; }.saved-library-card b { font-size: 11px; }.saved-library-card small { margin-top: 3px; color: #9d9195; font-size: 8px; font-weight: 500; }.saved-library-card > svg { color: #aaa0a3; }
+.cafe-nickname-card .saved-library-icon { background: #fff4ec; }.cafe-nickname-card .saved-library-icon img { width: 26px; height: 26px; }
+.cafe-nickname-card small { margin: 0 0 3px; }.cafe-nickname-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Resolution feed candidate B */
 .reviews-alt-main { min-height: calc(100vh - 76px); padding: 50px max(28px, calc((100vw - 1080px) / 2)) 90px; background: linear-gradient(145deg, #fff 0 45%, #fff7f9 100%); }

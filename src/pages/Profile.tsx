@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
+import { fetchMyCafeNickname } from "../data/cafe"
 import {
   isSignedIn,
   saveMyProfile,
@@ -43,9 +44,26 @@ function getAvatarTheme(userId?: string) {
   return avatarThemes[hash % avatarThemes.length]
 }
 
+// 카페에서 정한 닉네임 (보여주기만 함). undefined = 불러오는 중
+function useCafeNickname(userId?: string) {
+  const [result, setResult] = useState<{ userId: string; nickname: string | null }>()
+  useEffect(() => {
+    if (!userId) return
+    let ignore = false
+    fetchMyCafeNickname(userId).then((nickname) => {
+      if (!ignore) setResult({ userId, nickname })
+    })
+    return () => {
+      ignore = true
+    }
+  }, [userId])
+  return result?.userId === userId ? result?.nickname : undefined
+}
+
 export default function Profile({ profile, onNavigate }: ScreenProps) {
   const session = useSession()
   const isAdmin = useIsAdmin()
+  const cafeNickname = useCafeNickname(session?.user.id)
   const avatarTheme = getAvatarTheme(session?.user.id)
   // 처음 설정하거나 예전 형식(구간)으로 저장된 경우에는 '선택 안 함'에서 시작
   const savedPeriod = parseRelationship(profile?.relationship)
@@ -114,11 +132,28 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
               <div className="privacy-note">
                 <Icon name="sparkle" size={17} />
                 <span>
-                  프로필 정보는 추천을 위해서만 사용되며 다른 사용자에게
+                  이메일 정보는 로그인을 위해서만 사용되며 다른 사용자에게
                   공개되지 않아요.
                 </span>
               </div>
             </aside>
+            {session && (
+              // 카페는 이 사이트(React 라우터) 밖의 앱이라 링크로 페이지를 새로 불러옴
+              <a className="saved-library-card cafe-nickname-card" href="/cafe/">
+                <span className="saved-library-icon">
+                  <img src="/home/cafe-icon.svg" alt="" />
+                </span>
+                <span>
+                  <small>연애해방 cafe</small>
+                  <b>
+                    {cafeNickname === undefined
+                      ? "불러오는 중…"
+                      : (cafeNickname ?? "아직 정하지 않았어요")}
+                  </b>
+                </span>
+                <Icon name="arrow" size={18} />
+              </a>
+            )}
             <button
               className="saved-library-card"
               type="button"
