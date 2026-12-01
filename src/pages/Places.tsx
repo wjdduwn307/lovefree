@@ -180,14 +180,17 @@ function KakaoMap({
   myLocation,
   selectedId,
   onSelect,
+  shakeKey,
 }: {
   places: PlaceSummary[]
   center: LatLng
   myLocation: LatLng | null
   selectedId: string | null
   onSelect: (id: string) => void
+  shakeKey: number   // 바뀔 때마다 인기 장소(핫핑크) 마커가 한 번 흔들림
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
+  const hotPins = useRef<HTMLElement[]>([])
   const mapRef = useRef<any>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(!hasKakaoKey)
@@ -221,6 +224,7 @@ function KakaoMap({
   useEffect(() => {
     if (!ready) return
     const kakao = window.kakao
+    const pins: HTMLElement[] = []
     const overlays = places.map((place) => {
       const el = document.createElement("button")
       el.type = "button"
@@ -240,10 +244,22 @@ function KakaoMap({
         clickable: true,
       })
       overlay.setMap(mapRef.current)
+      if (place.hot) pins.push(el)
       return overlay
     })
+    hotPins.current = pins
     return () => overlays.forEach((overlay) => overlay.setMap(null))
   }, [ready, places, selectedId])
+
+  useEffect(() => {
+    if (!shakeKey) return
+    for (const el of hotPins.current) {
+      el.classList.remove("shake")
+      void el.offsetWidth   // 연달아 눌러도 애니메이션이 처음부터 다시 돌게
+      el.classList.add("shake")
+      el.addEventListener("animationend", () => el.classList.remove("shake"), { once: true })
+    }
+  }, [shakeKey])
 
   // 내 위치 (파란 점)
   useEffect(() => {
@@ -312,6 +328,7 @@ function MapTab({
   onWriteAt: (place: PlaceInfo) => void
 }) {
   const [showPopular, setShowPopular] = useState(true)
+  const [shakeKey, setShakeKey] = useState(0)
   const selected = places.find((place) => place.id === selectedId) ?? null
   const base = myLocation ?? DEFAULT_CENTER
   const distanceOf = (place: LatLng) => (myLocation ? formatDistance(distanceMeters(myLocation, place)) : null)
@@ -340,6 +357,7 @@ function MapTab({
           myLocation={myLocation}
           selectedId={selectedId}
           onSelect={onSelect}
+          shakeKey={shakeKey}
         />
 
         <div className="place-locate-box">
@@ -366,9 +384,20 @@ function MapTab({
         </div>
 
         {!selected && !showPopular && (
-          <button className="place-panel-reopen" onClick={() => setShowPopular(true)}>
-            {searching ? "검색 결과 보기" : "내 근처 인기 장소"}
-            <Icon name="arrow" size={15} />
+          <button
+            className="place-panel-reopen"
+            onClick={() => {
+              setShowPopular(true)
+              setShakeKey((key) => key + 1)
+            }}
+            aria-label={searching ? "검색 결과 보기" : "내 근처 인기 장소 보기"}
+            title={searching ? "검색 결과 보기" : "내 근처 인기 장소"}
+          >
+            {/* 불꽃 = 인기 장소 */}
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 22c4 0 7-2.8 7-7 0-3-1.6-5.4-3.6-7.4.2 2-.6 3.4-1.9 4C13.9 8.4 12.6 5 9.5 2.5 9.8 6 7.6 8.3 6.3 10.2 5.5 11.4 5 12.9 5 15c0 4.2 3 7 7 7Z" />
+            </svg>
+            {panelPlaces.length > 0 && <b>{panelPlaces.length}</b>}
           </button>
         )}
 
