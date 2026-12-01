@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useNavigate } from "react-router"
 import { isSignedIn, type FeedPost } from "../data/feedPosts"
+import {
+  distanceMeters,
+  formatDistance,
+  summarizePlaces,
+  type LatLng,
+  type PlaceReview,
+} from "../data/places"
+import { getMyLocation } from "../lib/kakao"
 import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
@@ -123,6 +132,7 @@ export function Header({
   const [showLogin, setShowLogin] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const isAdmin = useIsAdmin()
+  const enterCafe = useEnterCafe()
 
   // <a href="#..."> 의 기본 동작(주소 변경)을 막고, 화면 전환 함수만 실행
   const go = (page: Page) => (event: MouseEvent) => {
@@ -173,6 +183,14 @@ export function Header({
           </a>
         </nav>
         <div className="header-actions">
+          <button
+            className="icon-button header-cafe"
+            aria-label="연애해방 cafe 입장"
+            title="연애해방 cafe 입장"
+            onClick={enterCafe}
+          >
+            <img src="/home/cafe-icon.svg" alt="" />
+          </button>
           <div className="header-search">
             <button
               className="icon-button"
@@ -285,22 +303,6 @@ function StoryCard({
   )
 }
 
-const places = [
-  {
-    name: "마음정원",
-    kind: "조용한 카페",
-    distance: "320m",
-    color: "place-pink",
-    icon: "☕",
-  },
-  {
-    name: "노을 산책길",
-    kind: "대화하기 좋은 공원",
-    distance: "680m",
-    color: "place-blue",
-    icon: "♧",
-  },
-]
 
 export function MobileNav({
   active = "home",
@@ -395,15 +397,10 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
   )
 }
 
-// 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
-function HeroCarousel({ children }: { children: ReactNode }) {
+// 로그인한 사람만 입장. 안 했으면 로그인 창을 띄움 (로그인 후엔 홈으로 돌아옴)
+function useEnterCafe() {
   const promptLogin = usePromptLogin()
-  const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const touchStart = useRef<number | null>(null)
-
-  // 로그인한 사람만 입장. 안 했으면 로그인 창을 띄움 (로그인 후엔 홈으로 돌아옴)
-  async function enterCafe() {
+  return async () => {
     if (!(await isSignedIn())) {
       promptLogin("로그인 후 카페에 입장할 수 있어요")
       return
@@ -411,6 +408,42 @@ function HeroCarousel({ children }: { children: ReactNode }) {
     // 카페는 이 사이트(React 라우터) 밖의 앱이라 페이지를 새로 불러옴
     window.location.assign(CAFE_URL)
   }
+}
+
+// 홈 아래쪽 카페 배너
+function CafeBanner() {
+  const enterCafe = useEnterCafe()
+  return (
+    <section className="cafe-banner-wrap" aria-label="연애해방 카페 입장">
+      <button className="cafe-banner" onClick={enterCafe}>
+        <img className="cafe-banner-bg" src="/home/cafe-hero.jpg" alt="" draggable={false} />
+        <span className="cafe-banner-scrim" />
+        <span className="cafe-banner-icon">
+          <img src="/home/cafe-icon.svg" alt="" />
+        </span>
+        <span className="cafe-banner-copy">
+          <span className="hero-cafe-live">
+            <i aria-hidden="true" /> LIVE CAFE
+          </span>
+          <strong>
+            연애해방 <em>cafe</em>에서 지금 이야기해요
+          </strong>
+          <span>3D 카페에 앉아 해방이들과 실시간으로 고민을 나눠요</span>
+        </span>
+        <span className="cafe-banner-button">
+          입장하기 <Icon name="arrow" size={17} />
+        </span>
+      </button>
+    </section>
+  )
+}
+
+// 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
+function HeroCarousel({ children }: { children: ReactNode }) {
+  const enterCafe = useEnterCafe()
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchStart = useRef<number | null>(null)
 
   const slides = [
     <CafeSlide key="cafe" onEnter={enterCafe} />,
@@ -519,13 +552,124 @@ function HeroCarousel({ children }: { children: ReactNode }) {
   )
 }
 
+// 홈 오른쪽: 해방 장소의 실제 인기 장소 (위치를 이미 허용한 사람만 내 근처 순 + 거리 표시, 홈에서는 권한을 새로 묻지 않음)
+function HomePlaces({
+  reviews,
+  onNavigate,
+}: {
+  reviews: PlaceReview[]
+  onNavigate?: (page: Page) => void
+}) {
+  const navigate = useNavigate()
+  const [myLocation, setMyLocation] = useState<LatLng | null>(null)
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((status) => {
+        if (status.state === "granted") return getMyLocation().then(setMyLocation)
+      })
+      .catch(() => {})
+  }, [])
+
+  const top = useMemo(() => {
+    const places = summarizePlaces(reviews)
+    const score = (place: (typeof places)[number]) =>
+      place.reviewCount * 2 + place.rating -
+      (myLocation ? distanceMeters(myLocation, place) / 2000 : 0)
+    return places.sort((a, b) => score(b) - score(a)).slice(0, 3)
+  }, [reviews, myLocation])
+  const first = top[0]
+  const openPlace = (placeId: string) => navigate("/places", { state: { placeId } })
+  const detail = (place: (typeof top)[number]) =>
+    [
+      `★ ${place.rating.toFixed(1)}`,
+      `후기 ${place.reviewCount}`,
+      myLocation && formatDistance(distanceMeters(myLocation, place)),
+    ]
+      .filter(Boolean)
+      .join(" · ")
+
+  return (
+    <aside className="b-place-column" id="places">
+      <div className="b-place-heading">
+        <div>
+          <span className="section-kicker">PLACES, NEARBY</span>
+          <h2>
+            우리 가까이,
+            <br />
+            데이트하기 좋은 곳
+          </h2>
+        </div>
+        <button className="location-pill" onClick={() => onNavigate?.("places")}>
+          <Icon name="map" size={13} /> 해방 장소
+        </button>
+      </div>
+      <button className="b-map" onClick={() => (first ? openPlace(first.id) : onNavigate?.("places"))}>
+        <div className="map-grid" />
+        <span className="b-map-pin main-pin">
+          <Icon name="heart" size={18} />
+        </span>
+        <span className="b-map-pin sub-pin">
+          <Icon name="map" size={16} />
+        </span>
+        <span className="map-place-card">
+          <span className={`place-thumb ${first?.hot ? "place-pink" : "place-blue"}`}>
+            {first?.reviews.find((review) => review.imageUrl) ? (
+              <img src={first.reviews.find((review) => review.imageUrl)!.imageUrl!} alt="" />
+            ) : (
+              <Icon name="map" size={17} />
+            )}
+          </span>
+          <span>
+            <strong>{first ? first.name : "첫 장소 후기를 기다려요"}</strong>
+            <span>{first ? `${first.category} · ${detail(first)}` : "다녀온 데이트 장소를 소개해주세요"}</span>
+          </span>
+        </span>
+      </button>
+      <div className="b-place-list">
+        {top.length === 0 ? (
+          <button className="b-place-item" onClick={() => onNavigate?.("placeWrite")}>
+            <span className="place-rank">
+              <Icon name="pen" size={14} />
+            </span>
+            <span>
+              <strong>장소 후기 쓰기</strong>
+              <span>해방이들이 함께 만드는 데이트 지도</span>
+            </span>
+            <b />
+            <Icon name="arrow" size={16} />
+          </button>
+        ) : (
+          top.map((place, index) => (
+            <button className="b-place-item" key={place.id} onClick={() => openPlace(place.id)}>
+              <span className="place-rank">0{index + 1}</span>
+              <span>
+                <strong>{place.name}</strong>
+                <span>{place.category} · ★ {place.rating.toFixed(1)}</span>
+              </span>
+              <b>
+                {myLocation
+                  ? formatDistance(distanceMeters(myLocation, place))
+                  : `후기 ${place.reviewCount}`}
+              </b>
+              <Icon name="arrow" size={16} />
+            </button>
+          ))
+        )}
+      </div>
+    </aside>
+  )
+}
+
 export default function Home({
   posts,
+  placeReviews = [],
   onNavigate,
   onSelectReview,
   onSelectPost,
 }: {
   posts: FeedPost[]
+  placeReviews?: PlaceReview[]
   onNavigate?: (page: Page) => void
   onSelectReview?: (post: { id: number }) => void
   onSelectPost?: (post: { id: number }) => void
@@ -596,50 +740,7 @@ export default function Home({
             </div>
           </div>
 
-          <aside className="b-place-column" id="places">
-            <div className="b-place-heading">
-              <div>
-                <span className="section-kicker">MAKE PEACE, NEARBY</span>
-                <h2>
-                  우리 가까이,
-                  <br />
-                  대화하기 좋은 곳
-                </h2>
-              </div>
-              <span className="location-pill">
-                <Icon name="map" size={13} /> 성수동
-              </span>
-            </div>
-            <div className="b-map">
-              <div className="map-grid" />
-              <span className="b-map-pin main-pin">
-                <Icon name="heart" size={18} />
-              </span>
-              <span className="b-map-pin sub-pin">
-                <Icon name="map" size={16} />
-              </span>
-              <div className="map-place-card">
-                <span className="place-thumb place-pink">☕</span>
-                <div>
-                  <strong>마음정원</strong>
-                  <span>조용한 대화가 필요한 날 · 320m</span>
-                </div>
-              </div>
-            </div>
-            <div className="b-place-list">
-              {places.map((place, index) => (
-                <div className="b-place-item" key={place.name}>
-                  <span className="place-rank">0{index + 1}</span>
-                  <div>
-                    <strong>{place.name}</strong>
-                    <span>{place.kind}</span>
-                  </div>
-                  <b>{place.distance}</b>
-                  <Icon name="arrow" size={16} />
-                </div>
-              ))}
-            </div>
-          </aside>
+          <HomePlaces reviews={placeReviews} onNavigate={onNavigate} />
         </section>
 
         <section className="resolved-feed" id="reviews">
@@ -690,6 +791,8 @@ export default function Home({
             ))}
           </div>
         </section>
+
+        <CafeBanner />
 
         <section className="b-journey-strip">
           <span>

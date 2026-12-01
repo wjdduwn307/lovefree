@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { createPlaceReview, type LatLng, type PlaceInfo } from "../data/places"
 import { getMyLocation, hasKakaoKey, searchKakaoPlaces } from "../lib/kakao"
 import { useIsAdmin } from "../lib/useIsAdmin"
@@ -13,7 +13,9 @@ const MIN_BODY = 10
 export default function WritePlaceReview({ onNavigate }: { onNavigate: (page: Page) => void }) {
   const navigate = useNavigate()
   const isAdmin = useIsAdmin()
-  const [place, setPlace] = useState<PlaceInfo | null>(null)
+  // 해방 장소 지도에서 '이 장소 후기 쓰기'로 오면 장소가 미리 골라져 있음
+  const preset = (useLocation().state as { place?: PlaceInfo } | null)?.place ?? null
+  const [place, setPlace] = useState<PlaceInfo | null>(preset)
   const [keyword, setKeyword] = useState("")
   const [results, setResults] = useState<PlaceInfo[] | null>(null)
   const [searching, setSearching] = useState(false)

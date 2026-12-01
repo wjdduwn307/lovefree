@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
-import { useRevalidator, useSearchParams } from "react-router"
+import { useLocation, useNavigate, useRevalidator, useSearchParams } from "react-router"
 import { isSignedIn } from "../data/feedPosts"
 import {
   deletePlaceReview,
@@ -11,6 +11,7 @@ import {
   unlikePlaceReview,
   type LatLng,
   type PlaceCategory,
+  type PlaceInfo,
   type PlaceReview,
   type PlaceSummary,
 } from "../data/places"
@@ -298,6 +299,7 @@ function MapTab({
   onSelect,
   onOpenReview,
   onLocate,
+  onWriteAt,
 }: {
   places: PlaceSummary[]
   query: string
@@ -307,6 +309,7 @@ function MapTab({
   onSelect: (id: string | null) => void
   onOpenReview: (review: PlaceReview) => void
   onLocate: () => void
+  onWriteAt: (place: PlaceInfo) => void
 }) {
   const [showPopular, setShowPopular] = useState(true)
   const selected = places.find((place) => place.id === selectedId) ?? null
@@ -365,6 +368,7 @@ function MapTab({
         {!selected && !showPopular && (
           <button className="place-panel-reopen" onClick={() => setShowPopular(true)}>
             {searching ? "검색 결과 보기" : "내 근처 인기 장소"}
+            <Icon name="arrow" size={15} />
           </button>
         )}
 
@@ -372,7 +376,7 @@ function MapTab({
           <aside className="place-popular-panel">
             <div className="place-panel-heading">
               <h2>{searching ? `‘${query.trim()}’ 검색 결과` : "내 근처 인기 장소"}</h2>
-              <button onClick={() => setShowPopular(false)} aria-label="닫기">
+              <button className="place-panel-close" onClick={() => setShowPopular(false)} aria-label="닫기">
                 ×
               </button>
             </div>
@@ -386,7 +390,7 @@ function MapTab({
                   const cover = place.reviews.find((review) => review.imageUrl) ?? place.reviews[0]
                   return (
                     <button key={place.id} onClick={() => onSelect(place.id)}>
-                      <span className={`place-rank ${index === 0 ? "top" : ""}`}>{index + 1}</span>
+                      <span className={`place-popular-rank ${index === 0 ? "top" : ""}`}>{index + 1}</span>
                       <span className="place-popular-thumb">
                         <ReviewImage review={cover} />
                       </span>
@@ -451,6 +455,9 @@ function MapTab({
                 </button>
               ))}
             </div>
+            <button className="place-write-here" onClick={() => onWriteAt(selected)}>
+              <Icon name="pen" size={16} /> 이 장소 후기 쓰기
+            </button>
           </aside>
         )}
       </div>
@@ -626,11 +633,15 @@ export default function Places({
 }) {
   const revalidator = useRevalidator()
   const refresh = () => revalidator.revalidate()
+  const navigate = useNavigate()
+  const promptLogin = usePromptLogin()
+  // 홈의 인기 장소를 눌러 들어오면 그 장소를 바로 열어 둠
+  const initialPlaceId = (useLocation().state as { placeId?: string } | null)?.placeId ?? null
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get("tab") === "feed" ? "feed" : "map"
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>("인기순")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId)
   const [openId, setOpenId] = useState<number | null>(null)
   const [myLocation, setMyLocation] = useState<LatLng | null>(null)
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("pending")
@@ -667,6 +678,15 @@ export default function Places({
     setSort(next)
     if (next === "거리순" && !myLocation) locate()
   }
+  // 지도에서 고른 장소로 바로 후기 쓰기 (장소 선택이 채워진 채로 열림)
+  async function writeAt(place: PlaceInfo) {
+    if (!(await isSignedIn())) {
+      promptLogin("로그인 후 장소 후기를 쓸 수 있어요", "/places/write")
+      return
+    }
+    const { id, name, address, category, lat, lng, kakaoUrl } = place
+    navigate("/places/write", { state: { place: { id, name, address, category, lat, lng, kakaoUrl } } })
+  }
   function searchEnter() {
     if (tab === "map" && places[0]) setSelectedId(places[0].id)
   }
@@ -700,6 +720,7 @@ export default function Places({
               setSelectedId(null)
               locate()
             }}
+            onWriteAt={writeAt}
           />
         ) : (
           <FeedTab

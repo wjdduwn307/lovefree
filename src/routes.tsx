@@ -256,11 +256,20 @@ function RouteError() {
   )
 }
 
+// 홈: 고민글 + 해방 장소 인기 장소 (장소를 못 불러와도 홈은 열리게)
+async function homeLoader() {
+  const [posts, placeReviews] = await Promise.all([
+    fetchPosts(),
+    fetchPlaceReviews().catch(() => []),
+  ])
+  return { posts, placeReviews }
+}
+
 function HomeRoute() {
   usePageTitle()
   return (
     <Home
-      posts={useLoaderData<typeof fetchPosts>()}
+      {...useLoaderData<typeof homeLoader>()}
       onNavigate={usePageNavigation()}
       onSelectReview={useOpenPost(paths.reviews)}
       onSelectPost={useOpenPost(paths.feed)}
@@ -403,7 +412,7 @@ const router = createBrowserRouter([
     HydrateFallback: RouteLoading,
     ErrorBoundary: RouteError,
     children: [
-      { path: paths.home, loader: fetchPosts, Component: HomeRoute },
+      { path: paths.home, loader: homeLoader, Component: HomeRoute },
       { path: paths.feed, loader: fetchPosts, Component: FeedRoute },
       {
         path: `${paths.feed}/:postId`,
