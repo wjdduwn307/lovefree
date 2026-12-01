@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { fetchMyCafeNickname } from "../data/cafe"
+import { fetchMyCafeProfile, type CafeProfile } from "../data/cafe"
 import {
   isSignedIn,
   saveMyProfile,
@@ -44,26 +44,26 @@ function getAvatarTheme(userId?: string) {
   return avatarThemes[hash % avatarThemes.length]
 }
 
-// 카페에서 정한 닉네임 (보여주기만 함). undefined = 불러오는 중
-function useCafeNickname(userId?: string) {
-  const [result, setResult] = useState<{ userId: string; nickname: string | null }>()
+// 카페에서 정한 닉네임·레벨 (보여주기만 함). undefined = 불러오는 중, null = 불러오지 못함
+function useCafeProfile(userId?: string) {
+  const [result, setResult] = useState<{ userId: string; cafe: CafeProfile | null }>()
   useEffect(() => {
     if (!userId) return
     let ignore = false
-    fetchMyCafeNickname(userId).then((nickname) => {
-      if (!ignore) setResult({ userId, nickname })
+    fetchMyCafeProfile(userId).then((cafe) => {
+      if (!ignore) setResult({ userId, cafe })
     })
     return () => {
       ignore = true
     }
   }, [userId])
-  return result?.userId === userId ? result?.nickname : undefined
+  return result && result.userId === userId ? result.cafe : undefined
 }
 
 export default function Profile({ profile, onNavigate }: ScreenProps) {
   const session = useSession()
   const isAdmin = useIsAdmin()
-  const cafeNickname = useCafeNickname(session?.user.id)
+  const cafe = useCafeProfile(session?.user.id)
   const avatarTheme = getAvatarTheme(session?.user.id)
   // 처음 설정하거나 예전 형식(구간)으로 저장된 경우에는 '선택 안 함'에서 시작
   const savedPeriod = parseRelationship(profile?.relationship)
@@ -146,9 +146,10 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                 <span>
                   <small>연애해방 cafe</small>
                   <b>
-                    {cafeNickname === undefined
+                    {cafe === undefined
                       ? "불러오는 중…"
-                      : (cafeNickname ?? "아직 정하지 않았어요")}
+                      : (cafe?.nickname ?? "아직 정하지 않았어요")}
+                    {cafe?.nickname && <em className="cafe-level">Lv.{cafe.level}</em>}
                   </b>
                 </span>
                 <Icon name="arrow" size={18} />
