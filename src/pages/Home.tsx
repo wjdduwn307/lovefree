@@ -157,7 +157,13 @@ export function Header({
           >
             고민 피드
           </a>
-          <a href="#places">화해 장소</a>
+          <a
+            className={active === "places" ? "nav-active" : ""}
+            href="/places"
+            onClick={go("places")}
+          >
+            해방 장소
+          </a>
           <a
             className={active === "reviews" ? "nav-active" : ""}
             href="#reviews"
@@ -333,7 +339,11 @@ export function MobileNav({
       >
         <Icon name="pen" />
       </button>
-      <a href="#places">
+      <a
+        className={active === "places" ? "active" : ""}
+        href="/places"
+        onClick={go("places")}
+      >
         <Icon name="map" />
         <span>장소</span>
       </a>

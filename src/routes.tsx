@@ -25,6 +25,7 @@ import {
   fetchIsAdmin,
   recordSearch,
 } from "./data/hotTopics"
+import { fetchPlaceReviews } from "./data/places"
 import { LoginPromptContext, usePromptLogin } from "./lib/loginPrompt"
 import { ToastContext } from "./lib/toast"
 import { supabase } from "./lib/supabase"
@@ -37,10 +38,12 @@ import Home, { Icon } from "./pages/Home"
 import LoginModal from "./pages/LoginModal"
 import MyPosts from "./pages/MyPosts"
 import Profile from "./pages/Profile"
+import Places from "./pages/Places"
 import Saved from "./pages/Saved"
 import Search from "./pages/Search"
 import Write from "./pages/Write"
 import WriteReview from "./pages/WriteReview"
+import WritePlaceReview from "./pages/WritePlaceReview"
 import type { Page } from "./types"
 
 // Page 이름 -> 주소(URL) 대응표. 페이지가 늘면 여기에 한 줄 추가
@@ -48,6 +51,8 @@ const paths: Record<Page, string> = {
   home: "/",
   feed: "/feed",
   reviews: "/reviews",
+  places: "/places",
+  placeWrite: "/places/write",
   write: "/write",
   profile: "/profile",
   saved: "/saved",
@@ -130,8 +135,11 @@ function usePageNavigation() {
   const navigate = useNavigate()
   const promptLogin = usePromptLogin()
   return async (page: Page) => {
-    if (page === "write" && !(await isSignedIn())) {
-      promptLogin("로그인 후 글을 쓸 수 있어요", paths.write)
+    if ((page === "write" || page === "placeWrite") && !(await isSignedIn())) {
+      promptLogin(
+        page === "write" ? "로그인 후 글을 쓸 수 있어요" : "로그인 후 장소 후기를 쓸 수 있어요",
+        paths[page],
+      )
       return
     }
     navigate(paths[page])
@@ -352,6 +360,21 @@ function SearchRoute() {
   )
 }
 
+function PlacesRoute() {
+  usePageTitle("해방 장소")
+  return (
+    <Places
+      reviews={useLoaderData<typeof fetchPlaceReviews>()}
+      onNavigate={usePageNavigation()}
+    />
+  )
+}
+
+function PlaceWriteRoute() {
+  usePageTitle("장소 후기 쓰기")
+  return <WritePlaceReview onNavigate={usePageNavigation()} />
+}
+
 function MyPostsRoute() {
   usePageTitle("내가 쓴 글")
   return (
@@ -397,6 +420,12 @@ const router = createBrowserRouter([
         path: `${paths.reviews}/:postId`,
         loader: reviewDetailLoader,
         Component: ReviewDetailRoute,
+      },
+      { path: paths.places, loader: fetchPlaceReviews, Component: PlacesRoute },
+      {
+        path: paths.placeWrite,
+        loader: writeLoader,
+        Component: PlaceWriteRoute,
       },
       { path: paths.write, loader: writeLoader, Component: WriteRoute },
       {

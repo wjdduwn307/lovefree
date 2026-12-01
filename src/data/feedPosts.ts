@@ -83,7 +83,7 @@ type CommentRow = {
 const MISSING = "미입력"
 const DAY = 24 * 60 * 60 * 1000
 
-function relativeTime(iso: string) {
+export function relativeTime(iso: string) {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
   if (minutes < 1) return "방금 전"
   if (minutes < 60) return `${minutes}분 전`

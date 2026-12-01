@@ -3,6 +3,8 @@ export type Page =
   | "home"
   | "feed"
   | "reviews"
+  | "places"
+  | "placeWrite"
   | "write"
   | "profile"
   | "saved"
