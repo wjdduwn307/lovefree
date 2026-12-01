@@ -155,7 +155,7 @@
 .place-feed-empty strong { color: #3b3135; font-size: 16px; }
 .place-feed-empty span { font-size: 12px; }
 
-.place-write-fab { position: fixed; z-index: 20; right: max(24px, calc((100vw - 1180px) / 2)); bottom: 30px; display: inline-flex; height: 50px; padding: 0 20px; align-items: center; gap: 7px; border: 0; border-radius: 15px; color: #fff; background: var(--pink); box-shadow: 0 12px 28px rgba(237,21,86,.3); font-size: 14px; font-weight: 800; transition: transform .18s ease; }
+.place-write-fab { position: fixed; z-index: 20; right: 28px; bottom: 30px; display: inline-flex; height: 50px; padding: 0 20px; align-items: center; gap: 7px; border: 0; border-radius: 15px; color: #fff; background: var(--pink); box-shadow: 0 12px 28px rgba(237,21,86,.3); font-size: 14px; font-weight: 800; transition: transform .18s ease; }
 .place-write-fab:hover { transform: translateY(-2px); }
 
 /* ---------- 후기 크게 보기 ---------- */
