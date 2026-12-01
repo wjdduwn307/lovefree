@@ -6,6 +6,7 @@ import { $ } from '../core/util.js';
 import { changeFloor, stayFloor, stayInCafe } from './flow.js';
 import { PITCH_MAX, PITCH_MIN } from './loop.js';
 import { player } from './player.js';
+import { net } from '../net/live.js';
 import { CHATTING, finishSession, interact, seatShift, sliding, standCasual, startRelax } from './seating.js';
 import { closeModal, openModal } from '../ui/modals.js';
 
@@ -16,6 +17,7 @@ G.jumpV = 0;
 function confirmEnd() {
   const m = G.seated.mode;
   $('#confirmSub').textContent = m === 'group' ? '단체 상담에서 나가요'
+    : G.role === 'listen' && net && m !== 'live' ? '연습 대화는 들어준 횟수에 반영되지 않아요'
     : G.role === 'listen' ? (G.myReplies >= 2 ? '들어준 횟수에 1회가 기록돼요' : '답장이 2번 미만이라 들어준 횟수에는 반영되지 않아요')
     : '상대와의 대화를 마치고 자리에서 일어나요';
   openModal('#confirmModal');

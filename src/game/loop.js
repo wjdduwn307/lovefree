@@ -17,6 +17,7 @@ import { animateChar } from '../world/characters.js';
 import { WALLFADE, barista } from '../world/floor1.js';
 import { massageSign, oppositeOf } from '../world/floor2.js';
 import { petals } from '../world/hearts.js';
+import { walkersTick } from '../net/walkers.js';
 
 /* ================= camera & loop ================= */
 // orbit camera: yaw is free (360°), pitch is clamped so the camera never dips to/below the floor
@@ -128,6 +129,7 @@ export function frame() {
   camera.position.lerp(tmp, 1 - Math.exp(-dt * 5));
   look.lerp(camPos, 1 - Math.exp(-dt * 6)); camera.lookAt(look);
 
+  walkersTick(dt, t);
   updatePrompt(); checkDoor(); checkStairs(); checkCounter(); checkReturn(); freeTick(dt); shiftTick(); updateOrder(dt, t); updatePuffs(dt);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

@@ -4,6 +4,7 @@ import { groupRespond } from './groupChat.js';
 import { levelOf, profile } from '../core/profile.js';
 import { G } from '../core/state.js';
 import { $ } from '../core/util.js';
+import { isMine, net, sendLive } from '../net/live.js';
 
 /* ---------- chat ---------- */
 export const chatEl = $('#chat'), msgsEl = $('#msgs'), chatInput = $('#chatInput');
@@ -24,7 +25,9 @@ export const replyFor = text => { for (const r of REPLIES) if (r.k.some(k => tex
 export function addMsg(text, who, from) {
   const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
   if (from) { const f = document.createElement('span'); f.className = 'from'; f.textContent = from; d.prepend(f); }
-  msgsEl.appendChild(d); msgsEl.scrollTop = msgsEl.scrollHeight;
+  if (typingEl) msgsEl.insertBefore(d, typingEl); else msgsEl.appendChild(d);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+  return d;
 }
 export function showTyping() { if (typingEl) return; typingEl = document.createElement('div'); typingEl.className = 'msg them typing'; typingEl.innerHTML = '<i></i><i></i><i></i>'; msgsEl.appendChild(typingEl); msgsEl.scrollTop = msgsEl.scrollHeight; }
 export function hideTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
@@ -47,7 +50,7 @@ export function openChat(n) {
     $('#chatTitle').textContent = '해방이의 고민'; $('#chatAvatar').textContent = '💭'; $('#endBtn').textContent = '상담 마치기';
     $('#chatSub').textContent = `● ${where} · 나는 ${profile.nick} Lv.${levelOf(profile.count)}`;
     chatInput.placeholder = '따뜻하게 답해주세요';
-    addMsg('NPC 해방이와의 연습 대화예요 · 2번 이상 답하고 마치면 1회로 기록돼요', 'sys');
+    addMsg(net ? 'NPC 해방이와의 연습 대화예요 · 연습은 들어준 횟수에 반영되지 않아요' : 'NPC 해방이와의 연습 대화예요 · 2번 이상 답하고 마치면 1회로 기록돼요', 'sys');
     if (n.data.script.topic) addMsg('💭 고민 제목 · ' + n.data.script.topic, 'sys');
     say(n.data.script.intro, 'them', 900);
   } else {
@@ -61,6 +64,54 @@ export function openChat(n) {
   }
   showChat(true);
 }
+/* ---------- 실제 사람과의 1:1 대화 ---------- */
+const WHERE_LIVE = { booth: '칸막이석', two: '2인석' };
+export function openLiveChat(seated) {
+  G.chatSession++; hideTyping(); msgsEl.innerHTML = ''; G.myReplies = 0;
+  const where = WHERE_LIVE[seated.table.kind] || '';
+  if (G.role === 'listen') {
+    $('#chatTitle').textContent = '해방이의 고민'; $('#chatAvatar').textContent = '💭'; $('#endBtn').textContent = '상담 마치기';
+    $('#chatSub').textContent = `● ${where} · 나는 ${profile.nick} Lv.${levelOf(profile.count)}`;
+    chatInput.placeholder = '따뜻하게 답해주세요';
+  } else {
+    $('#chatTitle').textContent = seated.partner || '들어주는 사람'; $('#chatAvatar').textContent = '😇'; $('#endBtn').textContent = '대화 마치기';
+    $('#chatSub').textContent = `● ${where} · 나는 익명 해방이`;
+    chatInput.placeholder = '고민을 편하게 적어주세요';
+  }
+  addMsg('실제 사람과의 대화예요 · 대화 내용은 24시간 뒤 자동으로 지워지며, 신고 확인에만 쓰여요', 'sys');
+  if (seated.topic) addMsg('💭 고민 제목 · ' + seated.topic, 'sys');
+  if (G.role === 'listen') addMsg('2번 이상 답하고 마치면 들어준 횟수 1회로 기록돼요', 'sys');
+  addMsg('불편한 메시지는 눌러서 신고할 수 있어요', 'sys');
+  showChat(true);
+}
+// 서버(방 채널)에서 온 메시지
+export async function liveIncoming({ id, body }) {
+  const s = G.chatSession;
+  if (await isMine(id)) return;
+  if (s !== G.chatSession || !G.seated?.live) return;
+  hideTyping();
+  const d = addMsg(body, G.role === 'talk' ? 'them angel' : 'them');
+  d.classList.add('reportable'); d.title = '눌러서 신고하기';
+  d.addEventListener('click', () => reportMessage(id, d));
+}
+async function reportMessage(id, el) {
+  if (el.dataset.reported) return;
+  if (!confirm('이 메시지를 신고할까요?\n운영자가 내용을 확인해요.')) return;
+  const { error } = await net.report(id, '부적절한 메시지');
+  if (error) { addMsg('신고하지 못했어요. 잠시 후 다시 시도해 주세요', 'sys'); return; }
+  el.dataset.reported = '1'; el.classList.add('reported');
+  addMsg('신고했어요. 운영자가 확인할게요. 불편하면 언제든 대화를 마쳐도 괜찮아요', 'sys');
+}
+let typingTimer = 0, lastTypingSent = 0;
+export function liveTyping() {                     // 상대가 입력 중
+  if (!G.seated?.live) return;
+  showTyping(); clearTimeout(typingTimer); typingTimer = setTimeout(hideTyping, 3000);
+}
+chatInput.addEventListener('input', () => {
+  if (!G.seated?.live || !net || Date.now() - lastTypingSent < 2000) return;
+  lastTypingSent = Date.now(); net.sendTyping();
+});
+
 export function closeChat() { G.chatSession++; hideTyping(); showChat(false); }
 export function showChat(v) { chatEl.classList.toggle('show', v); if (!v) chatInput.blur(); }
 $('#chatClose').addEventListener('click', () => showChat(false));
@@ -68,7 +119,9 @@ $('#chatToggle').addEventListener('click', () => showChat(!chatEl.classList.cont
 $('#chatForm').addEventListener('submit', e => {
   e.preventDefault();
   const text = chatInput.value.trim(); if (!text || !G.seated) return;
+  if (G.seated.live && G.seated.mode !== 'live') return;   // 아직 상대를 기다리는 중
   chatInput.value = ''; addMsg(text, 'me'); G.myReplies++;
+  if (G.seated.live) { sendLive(text).then(err => err && addMsg(err, 'sys')); return; }
   if (free.joined) { if (!free.people.length) return; const ss = G.chatSession, p = free.people[Math.floor(Math.random() * free.people.length)];
     setTimeout(() => { if (ss === G.chatSession) showTyping(); }, 500);
     setTimeout(() => { if (ss === G.chatSession) { hideTyping(); freeSay(p, pick(FREE_REPLY)); } }, 1300 + Math.random() * 700);

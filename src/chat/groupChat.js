@@ -3,6 +3,7 @@ import { addMsg, chatInput, hideTyping, msgsEl, pick, replyFor, showChat, showTy
 import { levelOf, profile } from '../core/profile.js';
 import { G } from '../core/state.js';
 import { $ } from '../core/util.js';
+import { net } from '../net/live.js';
 import { GROUP_AGREE, LISTENER_GREET, groupListeners, groupTalker, memberName } from '../game/npcs.js';
 
 /* ---------- group chat ---------- */
@@ -33,6 +34,7 @@ export function openGroupChat(g) {
   refreshGroupSub();
   chatInput.placeholder = G.role === 'talk' ? '고민이나 생각을 편하게 적어주세요' : '따뜻하게 답해주세요';
   addMsg(`데모 · 참여자는 NPC예요 · 나는 ${G.role === 'talk' ? '익명 해방이' : `${profile.nick} Lv.${levelOf(profile.count)}`}로 보여요`, 'sys');
+  if (net) addMsg('4인석은 아직 연습 대화예요 · 들어준 횟수에 반영되지 않아요', 'sys');
   if (g.topic) addMsg('💭 주제 · ' + g.topic, 'sys');
   let d = 900;
   const ls = g.members.filter(m => m.data.type === 'listener');

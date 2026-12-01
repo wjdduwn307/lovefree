@@ -32,12 +32,15 @@ import { SESSION_KEY, startCafe } from './game/flow.js';
 import { frame } from './game/loop.js';
 import { placeMenu, refreshMenu } from './ui/menuScreen.js';
 import { initProfile } from './core/profile.js';
+import { initLive } from './net/live.js';
+import { setupLive } from './game/seating.js';
 import { toast } from './ui/modals.js';
 import { populate } from './game/npcs.js';
 
 // ---- start-up: runs once every module above has finished loading ----
 // 사이트에서 로그인한 계정의 카페 프로필(닉네임·색)을 먼저 불러옴. 로그인 안 했으면 사이트 홈으로 이동
 const needsNickname = await initProfile();
+await initLive(); setupLive();             // 로그인했으면 1:1 자리에서 실제 사람과 대화
 placeMenu(); populate('listen'); refreshMenu();
 // 연결이 끊겼다가 다시 들어오면(새로고침 포함) 마지막 층의 시작 지점에서 이어서
 let reconnecting = false;

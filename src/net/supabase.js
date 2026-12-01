@@ -7,8 +7,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+export const url = import.meta.env.VITE_SUPABASE_URL;
+export const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // 설정이 없으면 카페가 통째로 멈추지 않게 null로 두고, 프로필은 이 브라우저에만 저장함
 if (!url || !key) console.warn('[cafe] .env에 VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY가 없어 로그인 없이 동작해요 (.env.example 참고)');
 

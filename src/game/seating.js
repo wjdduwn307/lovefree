@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import '../core/util.js';   // waits for the fonts before anything draws text
-import { chatEl, closeChat, openChat } from '../chat/chat.js';
+import { addMsg, chatEl, closeChat, liveIncoming, liveTyping, openChat, openLiveChat } from '../chat/chat.js';
 import { free, inSofa, leaveFree } from '../chat/freeChat.js';
 import { openGroupChat } from '../chat/groupChat.js';
 import { levelOf, profile, save } from '../core/profile.js';
@@ -18,6 +18,7 @@ import { closeModal, openModal, toast } from '../ui/modals.js';
 import { decorate } from '../world/characters.js';
 import { TABLES } from '../world/floor1.js';
 import { SEATS, approachOf, oppositeOf } from '../world/floor2.js';
+import { REASONS, isLiveSeat, net, partnerLabel, refreshBoard, remotes } from '../net/live.js';
 
 /* ---------- prompt / sitting ---------- */
 const promptEl = $('#prompt'), promptTitle = $('#promptTitle'), promptBtn = $('#promptBtn'), promptSub = $('#promptSub');
@@ -29,11 +30,16 @@ function findPrompt() {
   if (G.screen !== 'cafe' || G.seated || G.transitioning) return null;
   const p = player.position;
   for (const n of npcs) if (n.state === 'waiting' && Math.hypot(p.x - n.seat.x, p.z - n.seat.z) < reach(n.seat) + 0.1) return { type: 'npc', n };
+  for (const e of remotes.values()) {                // 실제 사람이 맞은편에서 기다리는 중
+    const o = oppositeOf(e.seat);
+    if (e.row.busy || o.occ || Math.hypot(p.x - o.x, p.z - o.z) >= reach(o) + 0.1) continue;
+    return { type: 'remote', e, seat: o, blocked: e.row.role === G.role };
+  }
   let best = null, bd = Infinity;
   for (const s of SEATS) { if (s.occ) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < reach(s) && d < bd) { bd = d; best = s; } }
   if (!best) {
     for (const t of Object.values(TABLES)) {
-      const full = t.seats.every(x => x.occ === 'npc' || x.occ === 'reserved');
+      const full = t.seats.every(x => x.occ === 'npc' || x.occ === 'reserved' || x.occ === 'remote');
       if (full && t.seats.some(x => Math.hypot(p.x - x.x, p.z - x.z) < reach(x) + 0.25)) return { type: 'busy', table: t, blocked: true };
     }
     return null;
@@ -42,7 +48,7 @@ function findPrompt() {
 }
 export function updatePrompt() {
   const pr = findPrompt();
-  const key = !pr ? '' : pr.type === 'busy' ? 'b' + pr.table.id : pr.type === 'npc' ? 'n' + npcs.indexOf(pr.n) : 's' + SEATS.indexOf(pr.seat) + G.role + (pr.g ? groupCount(pr.g) + (pr.g.topic || '') : '');
+  const key = !pr ? '' : pr.type === 'busy' ? 'b' + pr.table.id : pr.type === 'npc' ? 'n' + npcs.indexOf(pr.n) : pr.type === 'remote' ? 'r' + SEATS.indexOf(pr.seat) + pr.e.sig + G.role : 's' + SEATS.indexOf(pr.seat) + G.role + (pr.g ? groupCount(pr.g) + (pr.g.topic || '') : '');
   if (key === promptKey) return;
   promptKey = key; prompt = pr;
   if (!pr) { promptEl.classList.remove('show'); return; }
@@ -50,7 +56,20 @@ export function updatePrompt() {
   promptEl.classList.toggle('busy', pr.type === 'busy');
   if (pr.type === 'busy') { promptEl.classList.remove('bare'); promptTitle.textContent = '대화 중이에요'; promptSub.textContent = ''; promptEl.classList.add('show'); return; }
   const talk = G.role === 'talk';
-  if (pr.type === 'npc') {
+  if (pr.type === 'remote') {
+    const r = pr.e.row;
+    if (pr.blocked) {
+      promptTitle.textContent = talk ? '💭 고민을 말하려는 해방이가 앉아 있어요' : `🙋 ${r.nickname} Lv.${r.level} 님도 들어줄 사람이에요`;
+      promptBtn.textContent = '🔒 같은 역할끼리는 마주 앉을 수 없어요';
+      promptSub.textContent = '고민 말하는 해방이와 들어주는 사람이 짝이 돼요';
+    } else {
+      promptTitle.innerHTML = r.role === 'talk'
+        ? `<span style="color:#6a55c9">해방이</span>가 들어줄 사람을 기다려요` + (r.title ? `<br><span style="font-size:13px;color:#8a5a00">💭 ${esc(r.title)}</span>` : '')
+        : `${esc(r.nickname)} <span class="lv">Lv.${r.level}</span> 님이<br>들어줄 준비가 됐어요`;
+      promptBtn.textContent = '💬 맞은편에 앉아 바로 대화하기';
+      promptSub.textContent = `${WHERE[pr.seat.table.kind]} · 실제 사람과 대화 · ${keyHint('앉아요')}`;
+    }
+  } else if (pr.type === 'npc') {
     const n = pr.n;
     promptTitle.innerHTML = n.data.type === 'talker'
       ? `<span style="color:#6a55c9">해방이</span>가 들어줄 사람을 기다려요`
@@ -108,6 +127,7 @@ export function interact() {
   if (returnAction() || counterAction()) return;
   if (!prompt || prompt.blocked) return;
   if (prompt.type === 'npc') sit(prompt.n);
+  else if (prompt.type === 'remote') sitRemote(prompt);
   else if (prompt.type === 'group') sitGroup(prompt.seat, prompt.g);
   else sitEmpty(prompt.seat);
 }
@@ -115,7 +135,7 @@ promptBtn.addEventListener('click', interact);
 $('#standMobile').addEventListener('click', () => { if (!G.transitioning && !sliding) standCasual(); });
 $('#standBtn').addEventListener('click', () => { if (!G.seated) return; (G.seated.mode === 'wait' || G.seated.mode === 'title') ? standUp() : finishSession(); });
 
-export const CHATTING = ['npc', 'chat', 'group'];
+export const CHATTING = ['npc', 'chat', 'group', 'live'];
 export function setSeatHud() {
   const m = G.seated && G.seated.mode, chatting = CHATTING.includes(m), dots = '<span class="dots"></span>';
   $('#chatToggle').classList.toggle('hidden', !chatting);
@@ -143,6 +163,68 @@ function sit(n) {
     openChat(n);
   });
 }
+// 1-b) 실제 사람이 맞은편에서 기다리는 중 → 앉자마자 대화 시작
+let claiming = false;
+async function sitRemote(pr) {
+  if (claiming) return;
+  claiming = true;
+  const s = pr.seat, row = pr.e.row;
+  let res;
+  try { res = await net.claimSeat(s.table.id, s.idx, G.role, null); }
+  catch (e) { toast('자리에 앉지 못했어요. 잠시 후 다시 시도해 주세요'); return; }
+  finally { claiming = false; }
+  if (!res.ok) { toast(REASONS[res.reason] || '자리에 앉지 못했어요'); refreshBoard(); return; }
+  await transition(() => {
+    enterSeat(s, { live: true, mode: res.room_status === 'active' ? 'live' : 'wait', partner: partnerLabel(row), topic: row.title });
+    if (G.seated.mode === 'live') openLiveChat(G.seated);
+  });
+  if (G.seated?.mode === 'wait') toast('🙋 상대를 기다리는 중이에요');
+  refreshBoard();
+}
+// 실제 대화방에서 온 알림 (net/live.js의 net.on)
+function liveRoomEvent({ status, topic }) {
+  const st = G.seated; if (!st?.live) return;
+  if (topic) st.topic = topic;
+  if (status === 'active' && st.mode === 'wait') startLiveChat();
+  else if (status === 'closed' && st.mode === 'live' && !st.ended) {
+    st.ended = true; addMsg('상대가 대화를 마쳤어요 · 아래 버튼으로 마무리해 주세요', 'sys');
+  }
+}
+function liveMemberEvent({ name, role, left }) {
+  const st = G.seated; if (!st?.live) return;
+  const mine = G.role === 'talk' ? 'talker' : 'listener';
+  if (role === mine) return;
+  if (left) return;
+  st.partner = role === 'talker' ? '해방이' : name.replace(/ Lv\.(\d+)$/, ' · Lv.$1');
+  // 서버는 '대화 시작' 알림을 '상대 입장' 알림보다 먼저 보냄 → 이미 열린 대화창 제목도 바꿈
+  if (st.mode === 'live' && G.role === 'talk') $('#chatTitle').textContent = st.partner;
+}
+function startLiveChat() {
+  const st = G.seated;
+  closeModal('#titleModal'); G.waitToken++;
+  toChatSeat(); st.mode = 'live'; decoratePlayer(); setSeatHud();
+  toast(G.role === 'talk' ? '🙋 들어줄 사람이 맞은편에 앉았어요' : '💭 해방이가 맞은편에 앉았어요');
+  openLiveChat(st);
+}
+export function setupLive() {
+  if (!net) return;
+  net.on.room = liveRoomEvent; net.on.member = liveMemberEvent;
+  net.on.message = liveIncoming; net.on.typing = liveTyping;
+}
+// 빈 1:1 자리에 앉아 실제 상대를 기다림 (서버에 자리 잡기)
+async function claimWaiting(title) {
+  const st = G.seated, s = st.seat;
+  st.live = true;
+  let res;
+  try { res = await net.claimSeat(s.table.id, s.idx, G.role, title); }
+  catch (e) { res = { ok: false }; }
+  if (G.seated !== st) { if (res.ok) net.leaveSeat().then(refreshBoard); return; }   // 그새 일어남
+  if (!res.ok) { toast(REASONS[res.reason] || '자리에 앉지 못했어요. 잠시 후 다시 시도해 주세요'); st.live = false; standCasual(); refreshBoard(); return; }
+  if (res.room_status === 'active') startLiveChat();
+  refreshBoard();
+}
+const leaveLive = () => net.leaveSeat().then(refreshBoard, refreshBoard);
+
 // 2) empty 1:1 seat → talker writes a title and waits / listener waits
 // every seat: sit down casually (free camera) while waiting; the fixed chat view starts only when the chat does
 export function sitSolo(s) {                       // 2층 seats: just sit, nothing else
@@ -230,6 +312,7 @@ function toChatSeat() {          // casual wait → the chat begins: lock into t
 export function standCasual() {
   if (!G.seated || !G.seated.casual) return;
   const st = G.seated, s = st.seat;
+  if (st.live) leaveLive();
   G.waitToken++; closeModal('#titleModal'); closeModal('#relaxModal');
   if (!st.group && !st.solo) { const o = oppositeOf(s); if (o.occ === 'reserved') o.occ = null; }
   s.occ = null; G.seated = null; document.body.classList.remove('casual');
@@ -286,6 +369,7 @@ function startWaiting(title) {
   toast(G.seated.group ? '👥 4명이 모이면 대화가 시작돼요' : G.role === 'talk' ? '💭 들어줄 사람이 올 때까지 기다려요' : '🙋 고민 있는 해방이가 올 때까지 기다려요', 3200);
   setSeatHud();
   const tok = ++G.waitToken;
+  if (!G.seated.group && isLiveSeat(G.seated.seat)) { claimWaiting(title); return; }   // 실제 사람을 기다림 (NPC가 오지 않음)
   setTimeout(() => {
     if (tok !== G.waitToken || !G.seated || G.seated.mode !== 'wait') return;
     G.seated.group ? groupArrival() : oneOnOneArrival();
@@ -366,6 +450,7 @@ function scheduleGroupArrival() {
 function standUp() {
   if (!G.seated || G.transitioning) return;
   const st = G.seated, s = st.seat;
+  if (st.live) leaveLive();
   transition(() => {
     G.waitToken++; closeModal('#titleModal');
     if (!st.group) { const o = oppositeOf(s); if (o.occ === 'reserved') o.occ = null; }
@@ -379,6 +464,7 @@ export async function finishSession() {
   if (!G.seated || G.transitioning) return;
   if (G.seated.mode === 'wait' || G.seated.mode === 'title') return standUp();
   const n = G.seated, valid = G.role === 'listen' && G.myReplies >= 2;
+  if (n.live) return finishLive(n);
   await transition(() => {
     closeChat(); G.waitToken++; G.seated = null; document.body.classList.remove('seated'); setSeatHud();
     if (n.mode !== 'npc') n.seat.occ = null;
@@ -391,6 +477,7 @@ export async function finishSession() {
     }
     decoratePlayer();
   });
+  if (G.role === 'listen' && net) { toast('연습 대화는 들어준 횟수에 반영되지 않아요'); return; }
   if (G.role === 'listen') {
     if (valid) {
       const before = levelOf(profile.count); profile.count++; save();
@@ -400,6 +487,24 @@ export async function finishSession() {
       else toast(`💗 고민을 들어줬어요 · Lv.${after + 1}까지 ${5 - profile.count % 5}회`);
     } else toast('답장을 2번 이상 해야 들어준 횟수에 반영돼요');
   }
+}
+async function finishLive(n) {
+  const before = profile.count;
+  await transition(() => {
+    closeChat(); G.waitToken++; G.seated = null; document.body.classList.remove('seated'); setSeatHud();
+    n.seat.occ = null; faceAway(n.seat); decoratePlayer();
+  });
+  const count = await net.finishSession();
+  refreshBoard();
+  if (G.role !== 'listen') { toast('💗 이야기 나눠줘서 고마워요'); return; }
+  if (typeof count === 'number' && count > before) {
+    profile.count = count; save();
+    const lb = levelOf(before), la = levelOf(count);
+    decoratePlayer(); refreshRoleChip(); refreshMenu();
+    if (la > lb) toast(la === 10 ? '🎉 Lv.10 달성! 천사 날개가 생겼어요 🪽' : `🎉 레벨 업! Lv.${la}`, 3200);
+    else toast(`💗 고민을 들어줬어요 · Lv.${la + 1}까지 ${5 - count % 5}회`);
+  } else if (count === null) toast('기록하지 못했어요. 잠시 후 다시 확인해 주세요');
+  else toast('답장을 2번 이상 해야 들어준 횟수에 반영돼요');
 }
 $('#endBtn').addEventListener('click', () => free.joined ? leaveFree() : finishSession());
 

@@ -14,6 +14,7 @@ import { placeMenu, refreshMenu, refreshRoleChip } from '../ui/menuScreen.js';
 import { closeModal, openModal, toast } from '../ui/modals.js';
 import { DOOR, ST1, ground } from '../world/floor1.js';
 import { F1_LIGHTS, F2_LIGHTS, OX, ST2, hemi, oppositeOf } from '../world/floor2.js';
+import { net, refreshBoard, resetRemotes } from '../net/live.js';
 
 /* ---------- transitions ---------- */
 const fadeEl = $('#fade');
@@ -29,7 +30,7 @@ export function startCafe(r, floor = 1) {
   Ambience.start();
   transition(() => {
     setFloorEnv(1); G.screen = 'cafe'; G.role = r; G.seated = null; G.camYaw = 0; G.camPitch = PITCH0; G.camZoom = 0.85; document.body.classList.remove('menu-screen');
-    populate(r); decoratePlayer(); refreshRoleChip();
+    populate(r); resetRemotes(); decoratePlayer(); refreshRoleChip();
     player.position.set(SPAWN.x, 0, SPAWN.z); player.rotation.y = PI;
     if (floor === 2) { setFloorEnv(2); player.position.set(ST2.x1 + 1.5, 0, 5.0); player.rotation.y = PI / 2; }
     $('#menu').classList.add('hidden'); document.body.classList.add('cafe');
@@ -49,6 +50,7 @@ function leaveSeatState() {
   if (G.seated) {
     closeChat();
     const st = G.seated; G.seated = null;
+    if (st.live) net.leaveSeat().then(refreshBoard, refreshBoard);
     if (st.mode !== 'npc') st.seat.occ = null;
     if (!st.group) { const o = oppositeOf(st.seat); if (o.occ === 'reserved') o.occ = null; }
   }
@@ -60,7 +62,7 @@ function goHome() {
   Ambience.stop(); resetOrder();
   transition(() => {
     leaveSeatState();
-    setFloorEnv(1); G.screen = 'menu'; G.role = null; populate('listen'); placeMenu(); refreshMenu();
+    setFloorEnv(1); G.screen = 'menu'; G.role = null; populate('listen'); resetRemotes(); placeMenu(); refreshMenu();
     $('#menu').classList.remove('hidden'); document.body.classList.remove('cafe'); document.body.classList.add('menu-screen');
   });
 }
