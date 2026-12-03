@@ -634,6 +634,7 @@ button.b-place-item:hover strong { color: var(--pink); }
 .owner-actions button:hover { border-color: #efabc0; color: var(--pink); }
 .owner-actions .danger, .comment-item .comment-actions .danger { color: #c8384f; }
 .comment-actions { display: flex; align-items: center; gap: 12px; }
+.comment-item .comment-actions .comment-like:hover, .comment-item .comment-actions .comment-like.is-liked { color: var(--pink); }
 /* 답글: 핑크 ㄴ 표시 + 오른쪽으로 들여쓰기 */
 .comment-item.comment-reply { position: relative; margin-left: 34px; padding-left: 26px; border-bottom-style: dashed; }
 .reply-mark { position: absolute; left: 6px; top: 20px; color: var(--pink); font-size: 14px; font-weight: 800; line-height: 1; }

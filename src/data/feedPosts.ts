@@ -41,6 +41,9 @@ export type PostComment = {
   parentId: number | null
   // 답글이 남아 있어서 "삭제된 댓글입니다"로 보이는 댓글
   deleted: boolean
+  // 도움됐어요(댓글 공감) 수와 내가 눌렀는지
+  likes: number
+  isLiked: boolean
 }
 
 export type RelationshipStatus = "솔로" | "커플" | "부부"
@@ -90,6 +93,8 @@ type CommentRow = {
   is_admin_author?: boolean
   parent_id?: number | null
   deleted?: boolean
+  likes?: number
+  is_liked?: boolean
 }
 
 const MISSING = "미입력"
@@ -272,7 +277,24 @@ export async function fetchComments(postId: number): Promise<PostComment[]> {
     isAdminAuthor: row.is_admin_author ?? false,
     parentId: row.parent_id ?? null,
     deleted: row.deleted ?? false,
+    likes: row.likes ?? 0,
+    isLiked: row.is_liked ?? false,
   }))
+}
+
+// 댓글 공감 (supabase/014_comment_likes.sql)
+export async function likeComment(commentId: number) {
+  const { error } = await supabase.from("comment_likes").insert({ comment_id: commentId })
+  // 이미 공감한 댓글이면 그대로 둠
+  if (error && error.code !== "23505") throw error
+}
+
+export async function unlikeComment(commentId: number) {
+  const { error } = await supabase
+    .from("comment_likes")
+    .delete()
+    .eq("comment_id", commentId)
+  if (error) throw error
 }
 
 export async function fetchMyProfile(): Promise<MyProfile | null> {

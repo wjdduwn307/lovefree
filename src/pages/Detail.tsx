@@ -15,6 +15,7 @@ import { useIsAdmin } from "../lib/useIsAdmin"
 import { displayRelationship, relationshipLabel } from "../lib/relationship"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
+import CommentLikeButton from "./CommentLikeButton"
 import LikeButton from "./LikeButton"
 import LoginModal from "./LoginModal"
 import SaveButton from "./SaveButton"
@@ -129,9 +130,7 @@ export default function Detail({
               </div>
               <p>{item.text}</p>
               <div className="comment-actions">
-                <button>
-                  <Icon name="heart" size={14} /> 도움됐어요
-                </button>
+                <CommentLikeButton comment={item} />
                 <button onClick={() => openReply(rootId)}>답글</button>
                 {item.isMine && (
                   <button
