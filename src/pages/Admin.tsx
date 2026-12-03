@@ -139,9 +139,12 @@ function InquiryCard({ item }: { item: Inquiry }) {
     void run(() => deleteInquiry(item.id))
   }
 
-  const replyHref = `mailto:${item.replyEmail}?subject=${encodeURIComponent(
-    `[연애해방] ${item.category} 답변드립니다`,
-  )}`
+  // 이메일을 남기지 않은 문의는 답장할 수 없음
+  const replyHref = item.replyEmail
+    ? `mailto:${item.replyEmail}?subject=${encodeURIComponent(
+        `[연애해방] ${item.category} 답변드립니다`,
+      )}`
+    : null
 
   return (
     <article className={`admin-inquiry ${item.isRead ? "" : "is-unread"}`}>
@@ -150,15 +153,17 @@ function InquiryCard({ item }: { item: Inquiry }) {
           {item.category}
         </span>
         {!item.isRead && <span className="new">NEW</span>}
-        <a href={replyHref}>{item.replyEmail}</a>
+        {replyHref ? <a href={replyHref}>{item.replyEmail}</a> : <span>답장 이메일 없음</span>}
         <span>{item.fromMember ? "회원" : "비회원"}</span>
         <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
       </div>
       <p className="admin-inquiry-body">{item.body}</p>
       <div className="admin-inquiry-actions">
-        <a className="admin-action" href={replyHref}>
-          답장하기
-        </a>
+        {replyHref && (
+          <a className="admin-action" href={replyHref}>
+            답장하기
+          </a>
+        )}
         <button
           className="admin-action"
           disabled={busy}
@@ -197,7 +202,7 @@ export default function Admin({
             <p>
               {tab === "terms"
                 ? "삭제한 검색어는 복구하기 전까지 순위에 다시 나오지 않아요."
-                : "홈 하단 ‘관리자에게 문의하기’로 들어온 문의예요. 답장하기를 누르면 보낸 사람에게 메일을 쓸 수 있어요."}
+                : "홈 하단 ‘관리자에게 문의하기’로 들어온 문의예요. 이메일을 남긴 문의는 답장하기로 바로 메일을 쓸 수 있어요."}
             </p>
           </div>
         </section>

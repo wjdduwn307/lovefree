@@ -1,21 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { INQUIRY_CATEGORIES, sendInquiry, type InquiryCategory } from '../data/inquiries'
-import { useSession } from '../lib/useSession'
 
 const MAX_LENGTH = 2000
 
 // 홈 하단 "관리자에게 문의하기" 창. 보낸 문의는 관리자 화면의 문의함에서 볼 수 있어요
 export default function InquiryModal({ onClose }: { onClose: () => void }) {
-  const sessionEmail = useSession()?.user.email ?? ''
   const [category, setCategory] = useState<InquiryCategory>('일반 문의')
-  // 직접 고치기 전까지는 로그인한 계정의 이메일을 채워 둬요
-  const [email, setEmail] = useState<string | null>(null)
+  // 답장 받을 이메일은 선택. 로그인한 계정 이메일도 자동으로 보내지 않아요
+  const [replyEmail, setReplyEmail] = useState('')
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
-
-  const replyEmail = email ?? sessionEmail
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -55,7 +51,13 @@ export default function InquiryModal({ onClose }: { onClose: () => void }) {
           <>
             <h2 className="mb-1 text-lg font-bold">문의를 보냈어요</h2>
             <p className="mb-5 text-sm text-gray-500">
-              확인 후 <b className="text-gray-700">{replyEmail}</b>(으)로 답장드릴게요.
+              {replyEmail.trim() ? (
+                <>
+                  확인 후 <b className="text-gray-700">{replyEmail.trim()}</b>(으)로 답장드릴게요.
+                </>
+              ) : (
+                '소중한 의견 고마워요. 꼼꼼히 확인할게요.'
+              )}
             </p>
             <button
               className="w-full rounded-xl bg-pink-500 p-2.5 font-semibold text-white transition hover:bg-pink-600"
@@ -88,13 +90,15 @@ export default function InquiryModal({ onClose }: { onClose: () => void }) {
               </div>
               <input
                 type="email"
-                required
                 autoComplete="email"
-                placeholder="답장 받을 이메일 (example@email.com)"
+                placeholder="답장 받을 이메일 (선택)"
                 value={replyEmail}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setReplyEmail(e.target.value)}
                 className={inputClass}
               />
+              <p className="-mt-1 px-1 text-[11px] text-gray-400">
+                비워 두면 답장 없이 문의만 전달돼요. 적은 이메일은 관리자만 볼 수 있어요.
+              </p>
               <textarea
                 required
                 rows={6}

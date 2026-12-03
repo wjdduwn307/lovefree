@@ -6,7 +6,7 @@ export type InquiryCategory = (typeof INQUIRY_CATEGORIES)[number]
 export type Inquiry = {
   id: number
   category: InquiryCategory
-  replyEmail: string
+  replyEmail: string | null
   body: string
   isRead: boolean
   createdAt: string
@@ -16,7 +16,7 @@ export type Inquiry = {
 type InquiryRow = {
   id: number
   category: InquiryCategory
-  reply_email: string
+  reply_email: string | null
   body: string
   is_read: boolean
   created_at: string
@@ -31,7 +31,8 @@ export async function sendInquiry(input: {
 }) {
   const { error } = await supabase.from("inquiries").insert({
     category: input.category,
-    reply_email: input.replyEmail.trim(),
+    // 비워 두면 답장 없이 문의만 전달 (010_inquiry_email_optional.sql)
+    reply_email: input.replyEmail.trim() || null,
     body: input.body.trim(),
   })
   if (error) throw error
