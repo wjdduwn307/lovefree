@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 연애해방 cafe 아이콘: 캐릭터 머리(위 갈색 머리카락 / 아래 살색 얼굴) + 천사링 -->
+  <defs>
+    <clipPath id="head"><circle cx="32" cy="38" r="22"/></clipPath>
+  </defs>
+  <!-- 천사링 (게임 haloMat #ffd54a) -->
+  <ellipse cx="32" cy="10" rx="15" ry="5" fill="none" stroke="#e0a800" stroke-width="6"/>
+  <ellipse cx="32" cy="10" rx="15" ry="5" fill="none" stroke="#ffd54a" stroke-width="4"/>
+  <!-- 머리: 아래 반 살색(#ffe6d6), 위 반 갈색(#7a5236) -->
+  <g clip-path="url(#head)">
+    <rect x="0" y="16" width="64" height="48" fill="#ffe6d6"/>
+    <rect x="0" y="16" width="64" height="22" fill="#7a5236"/>
+  </g>
+  <!-- 밝은/어두운 탭 배경 모두에서 보이도록 테두리 -->
+  <circle cx="32" cy="38" r="22" fill="none" stroke="#4a2f3a" stroke-width="2"/>
+</svg>

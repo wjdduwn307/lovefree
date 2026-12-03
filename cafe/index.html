@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>연애해방 cafe | 고민을 나누는 3D 카페</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body class="menu-screen">
+<div id="app"></div>
+
+<!-- main screen -->
+<div id="menu">
+  <div class="brand">☕ 연애해방 상담카페</div>
+  <div class="nick"><span id="mNick">닉네임</span><span class="lv" id="mLv">Lv.0</span></div>
+  <div class="bar"><i id="mBar"></i></div>
+  <div class="meta"><span id="mCount">들어준 고민 0회</span><span id="mNext">다음 레벨까지 5회</span></div>
+  <div class="roles">🙋 들어줄 때: <b id="mRoleNick">닉네임</b> + 레벨 + 천사 링 공개<br>💭 말할 때: 익명 <b>'해방이'</b>로 표시돼요</div>
+  <button class="primary" id="enterBtn">입장하기</button>
+  <div class="row">
+    <button class="ghost" id="profileBtn">✏️ 프로필 수정</button>
+    <button class="ghost" id="helpBtn">📖 도움말</button>
+  </div>
+</div>
+<!-- 메인 화면 왼쪽 위. 카페는 사이트와 같은 도메인의 /cafe/ 밑에서 열리므로 "/"가 커뮤니티 첫 화면 -->
+<a id="siteBtn" class="soft" href="/">💬 연애해방 커뮤니티로</a>
+
+<!-- role choice -->
+<div class="modal hidden" id="roleModal">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>어떻게 참여할까요?</h2>
+    <p class="sub">역할에 따라 머리 위에 보이는 이름이 달라져요.</p>
+    <button class="choice" id="goListen"><div class="ico">🙋</div><div><b>고민 들어주러 가기</b><span>내 닉네임과 레벨이 보이고, 머리 위에 천사 링이 생겨요. 들어준 횟수만큼 레벨이 올라요.</span></div></button>
+    <button class="choice" id="goTalk"><div class="ico">💭</div><div><b>고민 말하러 가기</b><span>익명 '해방이'로 입장해요. 닉네임과 레벨은 보이지 않아요.</span></div></button>
+  </div>
+</div>
+
+<!-- profile -->
+<div class="modal hidden" id="profileModal">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>프로필 수정</h2>
+    <p class="sub">고민을 들어줄 때 보이는 모습이에요.</p>
+    <div class="field"><label for="pNick">닉네임 (최대 8자)</label><input id="pNick" maxlength="8"></div>
+    <div class="field"><label>옷 색깔</label><div class="swatches" id="pColor"></div></div>
+    <div class="field"><label>머리 색깔</label><div class="swatches" id="pHair"></div></div>
+    <button class="primary" id="pSave">저장하기</button>
+  </div>
+</div>
+
+<!-- help -->
+<div class="modal hidden" id="helpModal">
+  <div class="sheet help">
+    <button class="close" data-close>×</button>
+    <h2>도움말</h2>
+    <div class="tabs"><button data-tab="space" class="on">상담 공간</button><button data-tab="rules">규칙</button><button data-tab="level">레벨 안내</button></div>
+    <div data-panel="space">
+      <p>상담카페에는 세 종류의 자리가 있어요.</p>
+      <ul>
+        <li><b>칸막이석</b> · 왼쪽 벽면, 벽으로 둘러싸인 조용한 자리</li>
+        <li><b>2인석</b> · 가운데, 마주 앉는 둥근 테이블</li>
+        <li><b>4인석</b> · 오른쪽, <b>단체 상담</b> · 고민 말하는 해방이 1명 + 들어주는 사람 최대 3명</li>
+      </ul>
+      <h3>이용 방법</h3>
+      <ul>
+        <li>💭/🙋 말풍선이 있는 사람은 상대를 기다리는 중이에요. 맞은편에 앉으면 <b>바로 1:1 채팅</b>이 시작돼요.</li>
+        <li>빈자리에 앉으면 기다려요. 고민을 말하러 왔다면 <b>고민 제목</b>을 적고 기다리고, 들어주러 왔다면 해방이가 올 때까지 기다려요.</li>
+        <li>4인석은 테이블 위 안내판에 주제와 인원이 보여요(<b style="color:#6a55c9">보라 숫자</b> = 해방이 x/1, <b style="color:#a07000">금색 숫자</b> = 들어줄 사람 x/3). 해방이 1명과 들어주는 사람 3명, 4명이 다 모이면 단체 채팅이 시작돼요. 그전까지는 앉아서 기다려요.</li>
+        <li>스페이스바로 점프할 수 있어요. 채팅 중 대화창을 닫은 상태에서 스페이스바를 누르면 대화를 종료할지 물어봐요.</li>
+        <li>대화가 끝나면 <b>상담 마치기</b>(단체방은 <b>나가기</b>)를 눌러요.</li>
+        <li>이동: WASD·방향키(모바일은 조이스틱) · 시점 회전: 마우스 드래그(가운데 버튼 포함)로 좌우 360°·위아래(가구에 가리지 않는 높이까지만 내려가요), Q/R로 좌우, Z/X로 위아래 · 확대/축소: 마우스 휠(트랙패드는 오므리기/벌리기) · 앉기/일어나기: E</li>
+        <li>메인 화면에서는 캐릭터를 드래그해서 돌려볼 수 있어요.</li>
+        <li>1층 오른쪽 구석 계단에 다가가면 2층으로 올라갈 수 있어요. 2층은 창가 1인석과 8인 단체석이 있는 조용한 우드 라운지예요.</li>
+        <li>카운터의 바리스타 앞을 지나가면 화면 아래에 "주문하기" 버튼이 잠깐 떠요(E 키도 돼요). 누르면 메뉴판이 열려요. 받은 음료나 케이크는 손에 들고 다녀요(메인으로 나가면 사라져요).</li>
+      </ul>
+    </div>
+    <div data-panel="rules" class="hidden">
+      <ul>
+        <li>말하는 사람은 항상 익명 '해방이'예요. 이름, 학교, 연락처 같은 개인정보를 묻지 않아요.</li>
+        <li>판단하거나 훈계하기보다 끝까지 들어주세요.</li>
+        <li>대화 내용을 캡처하거나 밖에 옮기지 않아요.</li>
+        <li>욕설, 비하, 연애 상대 찾기(작업)는 금지예요.</li>
+        <li>스스로를 해칠 것 같은 위급한 고민이라면 혼자 해결하려 하지 말고 전문기관(자살예방상담전화 109)을 안내해 주세요.</li>
+      </ul>
+    </div>
+    <div data-panel="level" class="hidden">
+      <p>레벨은 <b>고민을 들어준 횟수</b>로 정해져요. 0레벨에서 시작하고, <b>5회마다 1레벨씩</b> 올라요.</p>
+      <table class="lvtable">
+        <tr><td>Lv.0</td><td>0~4회 · 천사 링 😇</td></tr>
+        <tr><td>Lv.1</td><td>5~9회</td></tr>
+        <tr><td>Lv.5</td><td>25~29회</td></tr>
+        <tr><td>Lv.10</td><td>50회~ · 천사 날개 🪽</td></tr>
+      </table>
+      <p>상대에게 <b>2번 이상 답장</b>하고 상담을 마쳐야 1회로 인정돼요. 고민을 말할 때는 횟수가 오르지 않아요.</p>
+      <div class="testbox">🧪 프로토타입 테스트용 · 들어준 횟수 조정
+        <div class="row"><button id="tMinus">−5</button><b id="tCount" class="jua" style="color:#5f4c55">0회</b><button id="tPlus">+5</button><button id="tWing">날개 보기 (50회)</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- cafe HUD -->
+<div id="hud">
+  <div id="roleChip" class="chip"></div>
+  <button id="homeBtn" class="soft">🏠 메인으로</button>
+  <button id="soundBtn" class="soft">🔊 카페 소리</button>
+  <div id="help" class="chip"><b>WASD</b> 이동 · <b>드래그</b> 시점 회전 · <b>마우스 휠</b> 확대/축소 · <b>E</b> 앉기 · <b>스페이스바</b> 점프</div>
+</div>
+<div id="prompt">
+  <div id="promptTitle"></div>
+  <button id="promptBtn" class="primary">🪑 맞은편에 앉기</button>
+  <div id="promptSub"></div>
+</div>
+<button id="standMobile" class="soft">🪑 일어나기</button>
+<button id="shiftL" class="soft shiftBtn" aria-label="왼쪽 자리로">◀</button><button id="shiftR" class="soft shiftBtn" aria-label="오른쪽 자리로">▶</button>
+<div id="seatHud"><button id="standBtn" class="soft">🪑 일어나기</button><button id="chatToggle" class="soft">💬 대화창</button><span id="seatStatus"></span></div>
+
+<!-- worry title -->
+<div class="modal hidden" id="titleModal">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>어떤 고민인가요?</h2>
+    <p class="sub">제목은 기다리는 동안 머리 위 말풍선에 보여요. 들어줄 사람이 보고 맞은편에 앉아요.</p>
+    <div class="field"><label for="tTitle">고민 제목 (최대 18자)</label><input id="tTitle" maxlength="18" placeholder="예) 썸남 연락이 줄었어요"></div>
+    <div class="chips" id="tChips"><button>썸 타는 사람 연락이 줄었어요</button><button>이별 후 자꾸 생각나요</button><button>짝사랑 고백할까요?</button><button>연인이랑 자주 싸워요</button></div>
+    <button class="primary" id="tWait">💭 이 제목으로 기다리기</button>
+  </div>
+</div>
+
+<div id="chat">
+  <div class="chat-head">
+    <div class="avatar" id="chatAvatar">💭</div>
+    <div style="min-width:0"><div class="t" id="chatTitle"></div><div class="s" id="chatSub">● 1:1 대화 중</div></div>
+    <button class="end" id="endBtn">상담 마치기</button>
+    <button class="x" id="chatClose" aria-label="대화창 닫기">×</button>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatInput" maxlength="300">
+    <button class="primary" type="submit">전송</button>
+  </form>
+</div>
+
+<div class="modal hidden" id="confirmModal">
+  <div class="sheet" style="width:min(330px,88vw);text-align:center">
+    <h2>대화를 종료하시겠습니까?</h2>
+    <p class="sub" id="confirmSub"></p>
+    <div style="display:flex;gap:8px"><button class="ghost" id="cNo">아니오</button><button class="primary" id="cYes" style="flex:1">예</button></div>
+  </div>
+</div>
+<div class="modal hidden" id="relaxModal">
+  <div class="sheet" style="width:min(330px,88vw);text-align:center">
+    <div style="font-size:34px" id="rxIco">☕️</div>
+    <h2 id="rxTitle">휴식을 즐기실래요?</h2>
+    <p class="sub" id="rxSub">창밖을 바라보며 잠시 쉬어요</p>
+    <div style="display:flex;gap:8px"><button class="ghost" id="rxNo">아니요</button><button class="primary" id="rxYes" style="flex:1">네</button></div>
+  </div>
+</div>
+<div class="modal hidden" id="floorModal">
+  <div class="sheet" style="width:min(330px,88vw);text-align:center">
+    <div style="font-size:34px" id="flIco">🪜</div>
+    <h2 id="flTitle">2층으로 올라가기</h2>
+    <p class="sub" id="flSub"></p>
+    <div style="display:flex;gap:8px"><button class="ghost" id="flNo">계속 있기</button><button class="primary" id="flYes" style="flex:1">올라가기</button></div>
+  </div>
+</div>
+<div class="modal hidden" id="exitModal">
+  <div class="sheet" style="width:min(330px,88vw);text-align:center">
+    <div style="font-size:34px">🚪</div>
+    <h2>메인으로</h2>
+    <p class="sub">카페에서 나가 메인 화면으로 돌아갈까요?</p>
+    <div style="display:flex;gap:8px"><button class="ghost" id="exNo">계속 있기</button><button class="primary" id="exYes" style="flex:1">메인으로</button></div>
+  </div>
+</div>
+<button id="freeBtn" class="soft">💬 채팅 참여하기</button>
+<div id="returnWrap"><button id="returnBtn" class="primary">E 음료 반납하기</button></div>
+<div id="counterPrompt"><span id="cpText"></span><button class="chalk-btn" id="cpBtn"></button></div>
+<div class="modal hidden" id="orderModal">
+  <div class="sheet chalk" style="width:min(400px,92vw)">
+    <button class="close" data-close>×</button>
+    <div class="chalk-title">MENU</div>
+    <div class="chalk-line"></div>
+    <div id="orderList"></div>
+    <p class="chalk-sub" id="orderNote" style="margin:10px 0 0;font-size:12px"></p>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="fade"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
