@@ -17,6 +17,7 @@ import { usePromptLogin } from "../lib/loginPrompt"
 import LoginModal from "./LoginModal"
 import TermsSheet, { type TermsKind } from "./Terms"
 import InquiryModal from "./InquiryModal"
+import CategoryIcon from "./CategoryIcon"
 import LikeButton from "./LikeButton"
 import SaveButton from "./SaveButton"
 import SearchOverlay from "./SearchOverlay"
@@ -589,16 +590,7 @@ function HomePlaces({
       (myLocation ? distanceMeters(myLocation, place) / 2000 : 0)
     return places.sort((a, b) => score(b) - score(a)).slice(0, 3)
   }, [reviews, myLocation])
-  const first = top[0]
   const openPlace = (placeId: string) => navigate("/places", { state: { placeId } })
-  const detail = (place: (typeof top)[number]) =>
-    [
-      `★ ${place.rating.toFixed(1)}`,
-      `후기 ${place.reviewCount}`,
-      myLocation && formatDistance(distanceMeters(myLocation, place)),
-    ]
-      .filter(Boolean)
-      .join(" · ")
 
   return (
     <aside className="b-place-column" id="places">
@@ -611,30 +603,18 @@ function HomePlaces({
             데이트하기 좋은 곳
           </h2>
         </div>
-        <button className="location-pill" onClick={() => onNavigate?.("places")}>
-          <Icon name="map" size={13} /> 해방 장소
+        <button className="b-place-more" onClick={() => onNavigate?.("places")}>
+          해방 장소 지도 보기 <Icon name="arrow" size={14} />
         </button>
       </div>
-      <button className="b-map" onClick={() => (first ? openPlace(first.id) : onNavigate?.("places"))}>
+      {/* 지도 그림 어디를 눌러도 해방 장소 지도로 */}
+      <button className="b-map" onClick={() => onNavigate?.("places")} aria-label="해방 장소 지도 보기">
         <div className="map-grid" />
         <span className="b-map-pin main-pin">
           <Icon name="heart" size={18} />
         </span>
         <span className="b-map-pin sub-pin">
           <Icon name="map" size={16} />
-        </span>
-        <span className="map-place-card">
-          <span className={`place-thumb ${first?.hot ? "place-pink" : "place-blue"}`}>
-            {first?.reviews.find((review) => review.imageUrl) ? (
-              <img src={first.reviews.find((review) => review.imageUrl)!.imageUrl!} alt="" />
-            ) : (
-              <Icon name="map" size={17} />
-            )}
-          </span>
-          <span>
-            <strong>{first ? first.name : "첫 장소 후기를 기다려요"}</strong>
-            <span>{first ? `${first.category} · ${detail(first)}` : "다녀온 데이트 장소를 소개해주세요"}</span>
-          </span>
         </span>
       </button>
       <div className="b-place-list">
@@ -652,8 +632,11 @@ function HomePlaces({
           </button>
         ) : (
           top.map((place, index) => (
-            <button className="b-place-item" key={place.id} onClick={() => openPlace(place.id)}>
+            <button className="b-place-item has-thumb" key={place.id} onClick={() => openPlace(place.id)}>
               <span className="place-rank">0{index + 1}</span>
+              <span className={`place-cat-thumb place-fallback-${place.category}`} aria-hidden="true">
+                <CategoryIcon category={place.category} size={20} />
+              </span>
               <span>
                 <strong>{place.name}</strong>
                 <span>{place.category} · ★ {place.rating.toFixed(1)}</span>

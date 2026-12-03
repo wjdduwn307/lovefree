@@ -215,10 +215,11 @@ a { color: inherit; text-decoration: none; }
 .b-story-list .story-compact { border-color: #eee3e5; background: #fff; }
 .b-story-list .story-compact h3 { font-size: 16px; }
 .b-place-column { padding: 25px; border: 1px solid #f1e3e5; border-radius: 24px; background: #fff; box-shadow: 0 15px 45px rgba(91,57,66,.07); }
-.b-place-heading { display: flex; justify-content: space-between; align-items: start; margin-bottom: 18px; }
+.b-place-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 18px; }
+.b-place-more { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 7px 11px; border: 1px solid #f3cbd7; border-radius: 20px; color: var(--pink); background: #fff5f8; font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s ease; }
+.b-place-more:hover { color: #fff; border-color: var(--pink); background: var(--pink); box-shadow: 0 6px 16px rgba(237,21,86,.22); }
 .b-place-heading h2 { margin: 6px 0 0; font-size: 22px; line-height: 1.35; letter-spacing: -.05em; }
-.b-place-heading .location-pill { display: inline-flex; align-items: center; gap: 4px; }
-.b-map { position: relative; height: 180px; overflow: hidden; border-radius: 18px; background: #eaf2f1; }
+.b-map { position: relative; height: 180px; overflow: hidden; border-radius: 18px; background: #eaf2f1; transition: box-shadow .2s ease; }
 .map-grid {
   position: absolute; inset: -40px; opacity: .8;
   background-image: linear-gradient(25deg, transparent 48%, white 49% 52%, transparent 53%), linear-gradient(100deg, transparent 48%, white 49% 52%, transparent 53%);
@@ -230,23 +231,26 @@ a { color: inherit; text-decoration: none; }
 }
 .b-map-pin svg { fill: rgba(255,255,255,.25); }
 .main-pin { top: 25px; left: 30%; }.sub-pin { top: 47px; right: 20%; background: #628c9d; }
-.map-place-card {
-  position: absolute; right: 12px; bottom: 12px; left: 12px; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center;
-  padding: 9px; border: 1px solid rgba(255,255,255,.8); border-radius: 13px; background: rgba(255,255,255,.9); box-shadow: 0 8px 20px rgba(72,53,59,.1); backdrop-filter: blur(8px);
-}
-.map-place-card strong, .map-place-card span { display: block; }.map-place-card strong { font-size: 12px; }.map-place-card div span { margin-top: 2px; color: #94888c; font-size: 9px; }
+/* 커서를 올리면 지도 그림에 핑크 테두리 + 그림자 (제목 옆 버튼에 올려도 같이) */
+button.b-map:hover, button.b-map:focus-visible, .b-place-column:has(.b-place-more:hover) .b-map { outline: none; box-shadow: 0 0 0 2px var(--pink), 0 12px 30px rgba(237,21,86,.28); }
 .b-place-list { display: grid; margin-top: 13px; }
 .b-place-item { display: grid; grid-template-columns: 26px 1fr auto 18px; gap: 9px; align-items: center; padding: 11px 3px; border-bottom: 1px solid #f2ebed; }
 .place-rank { color: #d4c5ca; font-size: 9px; font-weight: 800; }.b-place-item strong, .b-place-item span { display: block; }
 .b-place-item strong { font-size: 12px; }.b-place-item div span { color: #998d91; font-size: 9px; }.b-place-item > b { color: #887b80; font-size: 9px; }
 .b-place-item > svg { color: #b4a7ab; }
+/* 장소 종류별 그라데이션 (홈 인기 장소 · 해방 장소 사진 없는 후기 공통) */
+.place-fallback-카페 { background: linear-gradient(150deg, #e9b9a3, #b77d6a); }
+.place-fallback-음식점 { background: linear-gradient(150deg, #f0c27a, #c9774e); }
+.place-fallback-공원 { background: linear-gradient(150deg, #a9d1a4, #5f9c78); }
+.place-fallback-놀거리 { background: linear-gradient(150deg, #c9b3ef, #8a74c9); }
+.place-fallback-기타 { background: linear-gradient(150deg, #f3b2c6, #d0708f); }
+.b-place-item.has-thumb { grid-template-columns: 20px 40px minmax(0, 1fr) auto 18px; }
+.b-place-item.has-thumb > span:nth-child(3) { min-width: 0; }.b-place-item.has-thumb > span:nth-child(3) strong, .b-place-item.has-thumb > span:nth-child(3) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.b-place-item.has-thumb > span:nth-child(3) span { color: #998d91; font-size: 9px; }
+.b-place-item .place-cat-thumb { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 10px; color: #fff; }
 button.b-map { display: block; width: 100%; padding: 0; border: 0; text-align: left; cursor: pointer; }
 button.b-place-item { width: 100%; border-width: 0 0 1px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 button.b-place-item:hover strong { color: var(--pink); }
-button.location-pill { border: 0; font-weight: 700; cursor: pointer; }
-.map-place-card > span:last-child { min-width: 0; }.map-place-card > span:last-child > span { margin-top: 2px; color: #94888c; font-size: 9px; }
 .b-place-item > span:nth-child(2) { min-width: 0; }.b-place-item > span:nth-child(2) strong, .b-place-item > span:nth-child(2) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.b-place-item > span:nth-child(2) span { color: #998d91; font-size: 9px; }
-.map-place-card .place-thumb { overflow: hidden; color: var(--pink); }.map-place-card .place-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .b-success-note { display: grid; grid-template-columns: 28px 1fr 20px; gap: 8px; align-items: center; margin-top: 13px; padding: 13px; border-radius: 13px; color: var(--pink); background: #fff1f5; }
 .b-success-note p { margin: 0; }.b-success-note strong, .b-success-note span { display: block; }.b-success-note strong { color: #68444f; font-size: 10px; }.b-success-note span { margin-top: 3px; color: #b08d97; font-size: 8px; }
 .b-journey-strip {
@@ -335,7 +339,6 @@ button.location-pill { border: 0; font-weight: 700; cursor: pointer; }
 .page-b-white .b-place-column { border-color: #e9e4e6; box-shadow: 0 14px 38px rgba(55,39,44,.06); }
 .page-b-white .b-map { background: #edf5f4; }
 .page-b-white .map-grid { opacity: .95; }
-.page-b-white .location-pill { color: #536d76; background: #edf4f5; }
 .page-b-white .b-success-note { background: #fff0f4; }
 .page-b-white .b-journey-strip { color: #71666a; border: 1px solid #eee8ea; background: #fff; box-shadow: 0 10px 30px rgba(55,39,44,.05); }
 /* 홈 아래쪽 카페 배너 */
@@ -705,7 +708,6 @@ button.location-pill { border: 0; font-weight: 700; cursor: pointer; }
 .place-panel { padding: 20px; }
 .panel-heading { display: flex; justify-content: space-between; align-items: start; margin-bottom: 14px; }
 .panel-heading span:first-child { color: var(--pink); font-size: 9px; font-weight: 800; letter-spacing: .13em; }
-.location-pill { padding: 6px 9px; border-radius: 10px; color: #71666a; background: #f5eff1; font-size: 10px; }
 .mini-map { position: relative; height: 120px; overflow: hidden; border-radius: 14px; background: #eaf2f1; }
 .street { position: absolute; height: 10px; border: 2px solid white; border-width: 2px 0; background: #dce8e7; transform-origin: left; }
 .s-one { width: 480px; left: -20px; top: 35px; transform: rotate(12deg); }.s-two { width: 400px; left: 70px; top: -20px; transform: rotate(80deg); }.s-three { width: 260px; left: 0; bottom: 16px; transform: rotate(-8deg); }

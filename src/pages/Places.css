@@ -126,11 +126,6 @@
 
 .place-image-fallback { display: grid; width: 100%; height: 100%; place-content: center; justify-items: center; gap: 10px; color: rgba(255,255,255,.95); font-size: 14px; text-align: center; }
 .place-image-fallback b { max-width: 80%; font-size: 15px; letter-spacing: -.03em; text-shadow: 0 2px 10px rgba(0,0,0,.12); }
-.place-fallback-카페 { background: linear-gradient(150deg, #e9b9a3, #b77d6a); }
-.place-fallback-음식점 { background: linear-gradient(150deg, #f0c27a, #c9774e); }
-.place-fallback-공원 { background: linear-gradient(150deg, #a9d1a4, #5f9c78); }
-.place-fallback-놀거리 { background: linear-gradient(150deg, #c9b3ef, #8a74c9); }
-.place-fallback-기타 { background: linear-gradient(150deg, #f3b2c6, #d0708f); }
 
 .place-like { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; color: #8f8388; background: none; font-size: 13px; }
 .place-like.is-liked { color: var(--pink); }

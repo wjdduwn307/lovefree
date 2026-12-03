@@ -1,6 +1,7 @@
 import type { PlaceInfo, PlaceReview, PlaceSummary } from "../data/places"
 import { Icon } from "./Home"
-import { CategoryIcon, Stars } from "./Places"
+import CategoryIcon from "./CategoryIcon"
+import { Stars } from "./Places"
 
 function Thumb({ place, imageUrl }: { place: PlaceInfo; imageUrl: string | null }) {
   return (
