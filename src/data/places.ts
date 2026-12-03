@@ -243,3 +243,70 @@ export async function unlikePlaceReview(reviewId: number) {
     .eq("review_id", reviewId)
   if (error) throw error
 }
+
+// ---------- 장소 저장 (supabase/008_saved_places.sql) ----------
+
+export type SavedPlace = PlaceInfo & { savedAt: string }
+
+type SavedPlaceRow = {
+  created_at: string
+  places: {
+    id: string
+    name: string
+    address: string
+    category: string
+    lat: number
+    lng: number
+    kakao_url: string | null
+  } | null
+}
+
+// 로그인하지 않았거나 008을 아직 실행하지 않았으면 빈 목록
+export async function fetchSavedPlaces(): Promise<SavedPlace[]> {
+  const { data: auth } = await supabase.auth.getSession()
+  if (!auth.session) return []
+  const { data, error } = await supabase
+    .from("saved_places")
+    .select("created_at, places(id, name, address, category, lat, lng, kakao_url)")
+    .order("created_at", { ascending: false })
+  if (error) return []
+  return (data as unknown as SavedPlaceRow[]).flatMap((row) =>
+    row.places
+      ? [
+          {
+            id: row.places.id,
+            name: row.places.name,
+            address: row.places.address,
+            category: toCategory(row.places.category),
+            lat: row.places.lat,
+            lng: row.places.lng,
+            kakaoUrl: row.places.kakao_url,
+            savedAt: row.created_at,
+          },
+        ]
+      : [],
+  )
+}
+
+export async function savePlace(placeId: string) {
+  const { error } = await supabase.from("saved_places").insert({ place_id: placeId })
+  // 이미 저장한 장소면 그대로 둠
+  if (error && error.code !== "23505") throw error
+}
+
+export async function unsavePlace(placeId: string) {
+  const { error } = await supabase.from("saved_places").delete().eq("place_id", placeId)
+  if (error) throw error
+}
+
+export async function fetchMyPlaceReviews() {
+  const { data: auth } = await supabase.auth.getSession()
+  if (!auth.session) return []
+  const { data, error } = await supabase
+    .from("place_reviews_public")
+    .select("*")
+    .eq("is_mine", true)
+    .order("created_at", { ascending: false })
+  if (error) throw error
+  return (data as PlaceReviewRow[]).map(toReview)
+}

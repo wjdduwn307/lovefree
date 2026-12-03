@@ -13,6 +13,8 @@ export type FeedPost = {
   title: string
   body: string
   time: string
+  createdAt: string
+  savedAt: string | null
   // 글쓴이 프로필의 연애 기간(글 쓸 때 기준). 화면에는 displayRelationship으로 표시
   relationship: string | null
   authorGender: string
@@ -110,6 +112,8 @@ function toPost(row: PostRow): FeedPost {
     title: row.title,
     body: row.body,
     time: relativeTime(row.created_at),
+    createdAt: row.created_at,
+    savedAt: row.saved_at ?? null,
     relationship: row.relationship,
     authorGender: row.author_gender ?? MISSING,
     partnerGender: row.partner_gender ?? MISSING,

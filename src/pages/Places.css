@@ -89,6 +89,12 @@
 .place-selected-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; padding: 18px 18px 0; }
 .place-selected-head h2 { margin: 9px 0 4px; font-size: 20px; letter-spacing: -.045em; }
 .place-selected-head p { margin: 0; color: #9c9094; font-size: 11px; line-height: 1.5; }
+.place-selected-actions { display: flex; flex: none; gap: 6px; }
+.place-save { display: grid; width: 30px; height: 30px; flex: none; padding: 0; place-items: center; border: 1px solid #e8e1e3; border-radius: 50%; color: #897d81; background: #fff; transition: .18s ease; }
+.place-save:hover { border-color: #f0b4c6; color: var(--pink); }
+.place-save.is-saved { border-color: var(--pink); color: #fff; background: var(--pink); }
+.place-modal-actions > button.place-save.with-label { width: auto; height: auto; border: 0; border-radius: 0; background: none; }
+.place-modal-actions > button.place-save.is-saved { color: var(--pink); }
 .place-selected-stats { display: flex; align-items: center; gap: 10px; margin: 14px 18px 0; padding-bottom: 14px; border-bottom: 1px solid #eee8ea; font-size: 12px; }
 .place-selected-stats strong { color: #d8862d; }
 .place-selected-stats span { color: #75696d; font-weight: 700; }
@@ -228,3 +234,17 @@
   .place-modal { align-items: end; padding: 0; }
   .place-modal-card { grid-template-columns: 1fr; grid-template-rows: 240px minmax(0, 1fr); max-height: 88vh; border-radius: 20px 20px 0 0; }
 }
+
+/* ================= 저장 목록 · 내가 쓴 글의 장소 카드 ================= */
+.feed2-card.place-list-card { grid-template-columns: 56px minmax(0, 1fr) 24px; }
+.place-list-thumb { display: grid; width: 56px; height: 56px; overflow: hidden; place-items: center; border-radius: 12px; color: #fff; }
+.place-list-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.feed2-meta > span.place-list-kind { margin: 0 7px 0 0; color: #6b5f63; background: #f6f1f3; }
+.feed2-meta > span.place-list-kind + time + span, .feed2-meta > span.place-list-kind + span { margin-left: auto; }
+.place-list-card .feed2-stats .place-stars { font-size: 10px; }
+.feed2-stats span.place-list-rating { color: #d8862d; font-weight: 800; }
+@media (max-width: 680px) {
+  .feed2-card.place-list-card { grid-template-columns: 48px minmax(0, 1fr); }
+  .place-list-thumb { width: 48px; height: 48px; }
+}
+.feed-result-count.list-empty { margin: 24px 0; font-size: 12px; text-align: center; }

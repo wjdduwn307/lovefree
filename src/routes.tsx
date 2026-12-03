@@ -25,7 +25,11 @@ import {
   fetchIsAdmin,
   recordSearch,
 } from "./data/hotTopics"
-import { fetchPlaceReviews } from "./data/places"
+import {
+  fetchMyPlaceReviews,
+  fetchPlaceReviews,
+  fetchSavedPlaces,
+} from "./data/places"
 import { LoginPromptContext, usePromptLogin } from "./lib/loginPrompt"
 import { ToastContext } from "./lib/toast"
 import { supabase } from "./lib/supabase"
@@ -111,14 +115,32 @@ async function adminLoader() {
   return fetchAdminTerms()
 }
 
+// 저장한 장소의 별점·후기 수를 보여주려고 장소 후기도 같이 불러옴 (못 불러와도 글 목록은 열리게)
 async function savedLoader() {
-  const [posts, signedIn] = await Promise.all([fetchSavedPosts(), isSignedIn()])
-  return { posts, signedIn }
+  const [posts, places, placeReviews, signedIn] = await Promise.all([
+    fetchSavedPosts(),
+    fetchSavedPlaces(),
+    fetchPlaceReviews().catch(() => []),
+    isSignedIn(),
+  ])
+  return { posts, places, placeReviews, signedIn }
 }
 
 async function myPostsLoader() {
-  const [posts, signedIn] = await Promise.all([fetchMyPosts(), isSignedIn()])
-  return { posts, signedIn }
+  const [posts, placeReviews, signedIn] = await Promise.all([
+    fetchMyPosts(),
+    fetchMyPlaceReviews().catch(() => []),
+    isSignedIn(),
+  ])
+  return { posts, placeReviews, signedIn }
+}
+
+async function placesLoader() {
+  const [reviews, savedPlaces] = await Promise.all([
+    fetchPlaceReviews(),
+    fetchSavedPlaces(),
+  ])
+  return { reviews, savedPlaceIds: savedPlaces.map((place) => place.id) }
 }
 
 // 브라우저 탭 제목. 제목을 안 넘기면(홈) 사이트 기본 제목을 씀
@@ -373,7 +395,7 @@ function PlacesRoute() {
   usePageTitle("해방 장소")
   return (
     <Places
-      reviews={useLoaderData<typeof fetchPlaceReviews>()}
+      {...useLoaderData<typeof placesLoader>()}
       onNavigate={usePageNavigation()}
     />
   )
@@ -430,7 +452,7 @@ const router = createBrowserRouter([
         loader: reviewDetailLoader,
         Component: ReviewDetailRoute,
       },
-      { path: paths.places, loader: fetchPlaceReviews, Component: PlacesRoute },
+      { path: paths.places, loader: placesLoader, Component: PlacesRoute },
       {
         path: paths.placeWrite,
         loader: writeLoader,

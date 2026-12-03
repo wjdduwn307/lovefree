@@ -7,7 +7,9 @@ import {
   formatDistance,
   likePlaceReview,
   matchesQuery,
+  savePlace,
   summarizePlaces,
+  unsavePlace,
   unlikePlaceReview,
   type LatLng,
   type PlaceCategory,
@@ -23,6 +25,7 @@ import {
   type LocationFailure,
 } from "../lib/kakao"
 import { usePromptLogin } from "../lib/loginPrompt"
+import { useToast } from "../lib/toast"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
 import "./Places.css"
@@ -56,7 +59,7 @@ const CATEGORY_PATHS: Record<PlaceCategory, string> = {
 }
 const svgAttrs = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
 
-function CategoryIcon({ category, size = 18 }: { category: PlaceCategory; size?: number }) {
+export function CategoryIcon({ category, size = 18 }: { category: PlaceCategory; size?: number }) {
   return (
     <svg
       width={size}
@@ -82,7 +85,7 @@ function PlaceAvatar({ tone, size = "" }: { tone: number; size?: "small" | "" })
   )
 }
 
-function Stars({ rating }: { rating: number }) {
+export function Stars({ rating }: { rating: number }) {
   return (
     <span className="place-stars" aria-label={`별점 ${rating}점`}>
       {"★".repeat(Math.round(rating))}
@@ -137,6 +140,60 @@ function PlaceLikeButton({ review, onDone }: { review: PlaceReview; onDone: () =
       }}
     >
       <Icon name="heart" size={17} filled={liked} /> {count}
+    </button>
+  )
+}
+
+// 지도의 장소 저장 (프로필 > 저장 목록 > 장소에서 다시 볼 수 있음)
+export function PlaceSaveButton({
+  placeId,
+  saved: savedNow,
+  onDone,
+  withLabel = false,
+}: {
+  placeId: string
+  saved: boolean
+  onDone: () => Promise<unknown>
+  withLabel?: boolean
+}) {
+  const promptLogin = usePromptLogin()
+  const showToast = useToast()
+  const [pending, setPending] = useState<boolean | null>(null)
+  const saved = pending ?? savedNow
+
+  async function toggle() {
+    if (pending !== null) return
+    if (!(await isSignedIn())) {
+      promptLogin("로그인 후 장소를 저장할 수 있어요")
+      return
+    }
+    const next = !saved
+    setPending(next)
+    try {
+      if (next) await savePlace(placeId)
+      else await unsavePlace(placeId)
+      showToast(next ? "장소를 저장했어요. 프로필의 저장 목록에서 볼 수 있어요" : "장소 저장을 취소했어요")
+      await onDone()
+    } catch {
+      window.alert("저장하지 못했어요. 잠시 후 다시 시도해주세요.")
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <button
+      className={`place-save ${withLabel ? "with-label" : ""} ${saved ? "is-saved" : ""}`}
+      aria-pressed={saved}
+      aria-label={saved ? "장소 저장 취소" : "장소 저장"}
+      title={saved ? "장소 저장 취소" : "장소 저장"}
+      onClick={(event) => {
+        event.stopPropagation()
+        toggle()
+      }}
+    >
+      <Icon name="bookmark" size={16} filled={saved} />
+      {withLabel && (saved ? "저장됨" : "장소 저장")}
     </button>
   )
 }
@@ -316,6 +373,8 @@ function MapTab({
   onOpenReview,
   onLocate,
   onWriteAt,
+  savedPlaceIds,
+  onRefresh,
 }: {
   places: PlaceSummary[]
   query: string
@@ -326,6 +385,8 @@ function MapTab({
   onOpenReview: (review: PlaceReview) => void
   onLocate: () => void
   onWriteAt: (place: PlaceInfo) => void
+  savedPlaceIds: Set<string>
+  onRefresh: () => Promise<unknown>
 }) {
   const [showPopular, setShowPopular] = useState(true)
   const [shakeKey, setShakeKey] = useState(0)
@@ -455,9 +516,12 @@ function MapTab({
                   {distanceOf(selected) && ` · 내 위치에서 ${distanceOf(selected)}`}
                 </p>
               </div>
-              <button onClick={() => onSelect(null)} aria-label="닫기">
-                ×
-              </button>
+              <div className="place-selected-actions">
+                <PlaceSaveButton placeId={selected.id} saved={savedPlaceIds.has(selected.id)} onDone={onRefresh} />
+                <button className="place-panel-close" onClick={() => onSelect(null)} aria-label="닫기">
+                  ×
+                </button>
+              </div>
             </div>
             <div className="place-selected-stats">
               <strong>★ {selected.rating.toFixed(1)}</strong>
@@ -579,8 +643,10 @@ function ReviewModal({
   onClose,
   onShowOnMap,
   onRefresh,
+  saved,
 }: {
   review: PlaceReview
+  saved: boolean
   myLocation: LatLng | null
   onClose: () => void
   onShowOnMap: () => void
@@ -636,6 +702,7 @@ function ReviewModal({
           <p className="place-modal-body">{review.body}</p>
           <div className="place-modal-actions">
             <PlaceLikeButton review={review} onDone={onRefresh} />
+            <PlaceSaveButton placeId={review.place.id} saved={saved} onDone={onRefresh} withLabel />
             <button onClick={onShowOnMap}>
               <Icon name="map" size={16} /> 지도에서 보기
             </button>
@@ -655,23 +722,27 @@ function ReviewModal({
 
 export default function Places({
   reviews,
+  savedPlaceIds: savedIdList,
   onNavigate,
 }: {
   reviews: PlaceReview[]
+  savedPlaceIds: string[]
   onNavigate: (page: Page) => void
 }) {
   const revalidator = useRevalidator()
   const refresh = () => revalidator.revalidate()
   const navigate = useNavigate()
   const promptLogin = usePromptLogin()
-  // 홈의 인기 장소를 눌러 들어오면 그 장소를 바로 열어 둠
-  const initialPlaceId = (useLocation().state as { placeId?: string } | null)?.placeId ?? null
+  const savedPlaceIds = useMemo(() => new Set(savedIdList), [savedIdList])
+  // 홈의 인기 장소·저장한 장소를 눌러 들어오면 그 장소를, 내가 쓴 장소 후기면 그 후기를 바로 열어 둠
+  const entry = useLocation().state as { placeId?: string; reviewId?: number } | null
+  const initialPlaceId = entry?.placeId ?? null
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get("tab") === "feed" ? "feed" : "map"
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState<Sort>("인기순")
   const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId)
-  const [openId, setOpenId] = useState<number | null>(null)
+  const [openId, setOpenId] = useState<number | null>(entry?.reviewId ?? null)
   const [myLocation, setMyLocation] = useState<LatLng | null>(null)
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("pending")
 
@@ -750,6 +821,8 @@ export default function Places({
               locate()
             }}
             onWriteAt={writeAt}
+            savedPlaceIds={savedPlaceIds}
+            onRefresh={refresh}
           />
         ) : (
           <FeedTab
@@ -772,6 +845,7 @@ export default function Places({
       {openReview && (
         <ReviewModal
           review={openReview}
+          saved={savedPlaceIds.has(openReview.place.id)}
           myLocation={myLocation}
           onClose={() => setOpenId(null)}
           onShowOnMap={() => {
