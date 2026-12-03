@@ -69,6 +69,8 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   const avatarTheme = getAvatarTheme(session?.user.id)
   // 처음 설정하거나 예전 형식(구간)으로 저장된 경우에는 '선택 안 함'에서 시작
   const [status, setStatus] = useState<RelationshipStatus | null>(profile?.status ?? null)
+  // 솔로는 상대방이 없으니 상대방 성별을 회색으로 막고 '선택 안 함'으로 저장
+  const isSolo = status === "솔로"
   const savedPeriod = parseRelationship(profile?.relationship)
   const [periodNone, setPeriodNone] = useState(!savedPeriod)
   const [years, setYears] = useState(savedPeriod?.years ?? "")
@@ -90,7 +92,12 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
     try {
       const relationship = periodNone ? null : formatRelationship(years, months)
       if (!periodNone && !relationship) setPeriodNone(true)
-      await saveMyProfile({ status, relationship, myGender, partnerGender })
+      await saveMyProfile({
+        status,
+        relationship,
+        myGender,
+        partnerGender: isSolo ? NONE : partnerGender,
+      })
       setSaved(true)
       window.setTimeout(() => setSaved(false), 2200)
     } catch {
@@ -287,6 +294,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   <i />
                 </label>
               </div>
+              <p className="field-hint">*1개월 미만은 0개월을 입력해주세요</p>
             </fieldset>
 
             <div className="gender-fields">
@@ -313,21 +321,21 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
+              <fieldset disabled={isSolo} className={isSolo ? "is-disabled" : ""}>
                 <legend>
                   <span>03</span> 상대방 성별
                 </legend>
                 <div className="option-grid gender-options">
                   {genderOptions.map((item) => (
                     <label
-                      className={partnerGender === item ? "selected" : ""}
+                      className={(isSolo ? NONE : partnerGender) === item ? "selected" : ""}
                       key={item}
                     >
                       <input
                         type="radio"
                         name="partner-gender"
                         value={item}
-                        checked={partnerGender === item}
+                        checked={(isSolo ? NONE : partnerGender) === item}
                         onChange={() => setPartnerGender(item)}
                       />
                       <span>{item}</span>

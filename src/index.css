@@ -485,6 +485,9 @@ button.b-place-item:hover strong { color: var(--pink); }
 .gender-options { grid-template-columns: repeat(2, 1fr); }
 .status-options { grid-template-columns: repeat(4, 1fr); }
 .legend-note { margin-left: 8px; color: #b3a5aa; font-size: 10px; font-weight: 500; }
+.field-hint { margin: 7px 0 0; color: #b3a5aa; font-size: 10px; }
+.profile-form fieldset.is-disabled .option-grid { opacity: .4; filter: grayscale(1); pointer-events: none; }
+.profile-form fieldset.is-disabled legend { color: #b3a5aa; }
 .profile-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 22px; }.profile-actions .cancel-button { min-width: 88px; }.profile-actions .primary-button { height: 50px; }
 
 /* Feed */
