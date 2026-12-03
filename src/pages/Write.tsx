@@ -31,8 +31,8 @@ export default function Write({ post, onNavigate }: ScreenProps) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting || !hasBody) return
-    if (title.trim().length < 5 || body.trim().length < 20) {
-      window.alert("제목은 5자, 본문은 20자 이상 작성해주세요.")
+    if (title.trim().length < 5 || body.trim().length < 10) {
+      window.alert("제목은 5자, 본문은 10자 이상 작성해주세요.")
       return
     }
 
@@ -184,7 +184,7 @@ export default function Write({ post, onNavigate }: ScreenProps) {
               </button>
             </div>
             <p className="publish-hint">
-              제목 5자, 본문 20자 이상 작성하면 올릴 수 있어요.
+              제목 5자, 본문 10자 이상 작성하면 올릴 수 있어요.
             </p>
           </aside>
         </form>

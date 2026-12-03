@@ -26,7 +26,7 @@ export default function WriteReview({
 
   const canPublish =
     title.trim().length >= 5 &&
-    body.trim().length >= 20 &&
+    body.trim().length >= 10 &&
     tip.trim().length >= 5 &&
     !submitting
 
@@ -154,7 +154,7 @@ export default function WriteReview({
               </button>
             </div>
             <p className="publish-hint">
-              제목 5자, 본문 20자, 한 줄 Tip 5자 이상 작성하면 올릴 수 있어요.
+              제목 5자, 본문 10자, 한 줄 Tip 5자 이상 작성하면 올릴 수 있어요.
             </p>
           </aside>
         </form>

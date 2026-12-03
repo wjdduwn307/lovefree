@@ -14,7 +14,7 @@ create table public.posts (
   user_id uuid default auth.uid() references auth.users (id) on delete cascade,
   category text not null,
   title text not null check (char_length(trim(title)) between 5 and 60),
-  body text not null check (char_length(trim(body)) between 20 and 2000),
+  body text not null check (char_length(trim(body)) between 10 and 2000),
   relationship text,
   author_gender text,
   partner_gender text,
@@ -25,7 +25,7 @@ create table public.posts (
 create table public.resolutions (
   post_id bigint primary key references public.posts (id) on delete cascade,
   title text not null check (char_length(trim(title)) between 5 and 60),
-  body text not null check (char_length(trim(body)) between 20 and 2000),
+  body text not null check (char_length(trim(body)) between 10 and 2000),
   changed text[] not null default '{}',
   created_at timestamptz not null default now()
 );
