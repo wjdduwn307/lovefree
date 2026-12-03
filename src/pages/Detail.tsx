@@ -6,7 +6,6 @@ import {
   deletePost,
   deleteResolution,
   isSignedIn,
-  updateComment,
   type FeedPost,
   type MyProfile,
   type PostComment,
@@ -37,8 +36,9 @@ export default function Detail({
   const revalidator = useRevalidator()
   const isAdmin = useIsAdmin()
   const [comment, setComment] = useState("")
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [editingText, setEditingText] = useState("")
+  // 답글을 쓰고 있는 댓글(원래 댓글) id
+  const [replyTo, setReplyTo] = useState<number | null>(null)
+  const [replyText, setReplyText] = useState("")
   const [busy, setBusy] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
 
@@ -72,21 +72,82 @@ export default function Detail({
     if (done) setComment("")
   }
 
-  function startEditing(item: PostComment) {
-    setEditingId(item.id)
-    setEditingText(item.text)
+  // 답글의 '답글' 버튼도 원래 댓글 밑에 달림 (답글은 한 단계만)
+  async function openReply(rootId: number) {
+    if (!(await isSignedIn())) {
+      setShowLogin(true)
+      return
+    }
+    setReplyTo(rootId)
+    setReplyText("")
   }
 
-  async function saveEditing(event: FormEvent) {
+  async function submitReply(event: FormEvent) {
     event.preventDefault()
-    const text = editingText.trim()
-    if (!text || editingId === null) return
+    const text = replyText.trim()
+    if (!text || replyTo === null) return
 
     const done = await run(async () => {
-      await updateComment(editingId, text)
+      await createComment(post.id, text, replyTo)
       await revalidator.revalidate()
     })
-    if (done) setEditingId(null)
+    if (done) setReplyTo(null)
+  }
+
+  // 원래 댓글 아래에 답글을 모아서 보여줌
+  const roots = comments.filter((item) => item.parentId === null)
+  const repliesOf = (id: number) => comments.filter((item) => item.parentId === id)
+  const visibleCount = comments.filter((item) => !item.deleted).length
+
+  function renderComment(item: PostComment, rootId: number, tone: number) {
+    const isReply = item.parentId !== null
+    return (
+      <article
+        className={`comment-item${isReply ? " comment-reply" : ""}${item.deleted ? " comment-deleted" : ""}`}
+        key={item.id}
+      >
+        {isReply && <span className="reply-mark" aria-hidden="true">ㄴ</span>}
+        <span className={`comment-avatar comment-avatar-${(tone % 4) + 1}`}>
+          <Icon name="heart" size={15} />
+        </span>
+        <div>
+          {item.deleted ? (
+            <p className="comment-deleted-text">삭제된 댓글입니다.</p>
+          ) : (
+            <>
+              <div className="comment-meta">
+                <AuthorName
+                  admin={item.isAdminAuthor}
+                  name={item.isAuthor ? "글쓴 해방이" : "해방이"}
+                  highlight={item.isAuthor}
+                />
+                {displayRelationship(item.relationship) && (
+                  <span>{displayRelationship(item.relationship)}</span>
+                )}
+                <i />
+                <time>{item.time}</time>
+              </div>
+              <p>{item.text}</p>
+              <div className="comment-actions">
+                <button>
+                  <Icon name="heart" size={14} /> 도움됐어요
+                </button>
+                <button onClick={() => openReply(rootId)}>답글</button>
+                {item.isMine && (
+                  <button
+                    className="danger"
+                    disabled={busy}
+                    onClick={() => removeComment(item.id)}
+                  >
+                    삭제
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </article>
+    )
   }
 
   function removeComment(commentId: number) {
@@ -162,7 +223,7 @@ export default function Detail({
           <div className="detail-reactions">
             <LikeButton post={post} size={18} label="공감해요" />
             <span>
-              <Icon name="chat" size={18} /> 댓글 {comments.length}
+              <Icon name="chat" size={18} /> 댓글 {visibleCount}
             </span>
             <SaveButton post={post} className="detail-bookmark" size={19} />
           </div>
@@ -237,7 +298,7 @@ export default function Detail({
             <div>
               <span className="section-kicker">WARM REPLIES</span>
               <h2>
-                해방이들의 이야기 <b>{comments.length}</b>
+                해방이들의 이야기 <b>{visibleCount}</b>
               </h2>
             </div>
             <p>서로를 존중하는 따뜻한 댓글을 남겨주세요.</p>
@@ -278,71 +339,42 @@ export default function Detail({
           </form>
 
           <div className="comment-list">
-            {comments.map((item, index) => (
-              <article className="comment-item" key={item.id}>
-                <span
-                  className={`comment-avatar comment-avatar-${(index % 4) + 1}`}
-                >
-                  <Icon name="heart" size={15} />
-                </span>
-                <div>
-                  <div className="comment-meta">
-                    <AuthorName
-                      admin={item.isAdminAuthor}
-                      name={item.isAuthor ? "글쓴 해방이" : "해방이"}
-                      highlight={item.isAuthor}
-                    />
-                    {displayRelationship(item.relationship) && (
-                      <span>{displayRelationship(item.relationship)}</span>
-                    )}
-                    <i />
-                    <time>{item.time}</time>
-                  </div>
-                  {editingId === item.id ? (
-                    <form className="comment-edit" onSubmit={saveEditing}>
+            {roots.map((item, index) => (
+              <div className="comment-thread" key={item.id}>
+                {renderComment(item, item.id, index)}
+                {repliesOf(item.id).map((reply, replyIndex) =>
+                  renderComment(reply, item.id, index + replyIndex + 1),
+                )}
+                {replyTo === item.id && (
+                  <form className="comment-reply-form" onSubmit={submitReply}>
+                    <span className="reply-mark" aria-hidden="true">ㄴ</span>
+                    <div>
                       <textarea
+                        autoFocus
                         maxLength={500}
-                        value={editingText}
-                        onChange={(event) => setEditingText(event.target.value)}
+                        placeholder="답글을 남겨주세요."
+                        value={replyText}
+                        onChange={(event) => setReplyText(event.target.value)}
                       />
-                      <div className="comment-actions">
-                        <button type="submit" disabled={busy}>
-                          저장
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                        >
-                          취소
-                        </button>
+                      <div className="comment-form-actions">
+                        <span>{replyText.length} / 500</span>
+                        <div className="comment-actions">
+                          <button type="button" onClick={() => setReplyTo(null)}>
+                            취소
+                          </button>
+                          <button
+                            className="primary-button"
+                            type="submit"
+                            disabled={!replyText.trim() || busy}
+                          >
+                            답글 등록
+                          </button>
+                        </div>
                       </div>
-                    </form>
-                  ) : (
-                    <>
-                      <p>{item.text}</p>
-                      <div className="comment-actions">
-                        <button>
-                          <Icon name="heart" size={14} /> 도움됐어요
-                        </button>
-                        {item.isMine && (
-                          <>
-                            <button onClick={() => startEditing(item)}>
-                              수정
-                            </button>
-                            <button
-                              className="danger"
-                              disabled={busy}
-                              onClick={() => removeComment(item.id)}
-                            >
-                              삭제
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </article>
+                    </div>
+                  </form>
+                )}
+              </div>
             ))}
           </div>
         </section>

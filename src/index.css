@@ -634,8 +634,18 @@ button.b-place-item:hover strong { color: var(--pink); }
 .owner-actions button:hover { border-color: #efabc0; color: var(--pink); }
 .owner-actions .danger, .comment-item .comment-actions .danger { color: #c8384f; }
 .comment-actions { display: flex; align-items: center; gap: 12px; }
-.comment-edit textarea { width: 100%; min-height: 72px; margin: 10px 0 7px; padding: 10px; resize: vertical; border: 1px solid #e9e2e4; border-radius: 10px; outline: 0; color: #41363a; background: #fff; font-family: inherit; font-size: 11px; line-height: 1.65; }
-.comment-edit textarea:focus { border-color: #ee8fac; box-shadow: 0 0 0 3px #fff0f4; }
+/* 답글: 핑크 ㄴ 표시 + 오른쪽으로 들여쓰기 */
+.comment-item.comment-reply { position: relative; margin-left: 34px; padding-left: 26px; border-bottom-style: dashed; }
+.reply-mark { position: absolute; left: 6px; top: 20px; color: var(--pink); font-size: 14px; font-weight: 800; line-height: 1; }
+.comment-deleted .comment-avatar { opacity: .35; filter: grayscale(1); }
+.comment-deleted-text { color: #b3a7ab !important; }
+.comment-reply-form { position: relative; display: block; margin-left: 34px; padding: 14px 4px 16px 26px; border-bottom: 1px solid #f0ebed; }
+.comment-reply-form textarea { width: 100%; min-height: 64px; padding: 10px 12px; resize: vertical; border: 1px solid #e9e2e4; border-radius: 10px; outline: 0; color: #41363a; background: #fff; font-family: inherit; font-size: 11px; line-height: 1.65; }
+.comment-reply-form textarea:focus { border-color: #ee8fac; box-shadow: 0 0 0 3px #fff0f4; }
+.comment-reply-form .reply-mark { top: 16px; }
+.comment-reply-form .comment-actions button { padding: 0; border: 0; color: #a09498; background: none; font-size: 10px; }
+.comment-reply-form .comment-actions .primary-button { height: 32px; padding: 0 13px; border-radius: 9px; color: #fff; background: var(--pink); font-size: 10px; }
+.comment-reply-form .comment-actions .primary-button:disabled { opacity: .45; }
 .b-story-list .story-card { cursor: pointer; }
 .story-stats button.is-saved, .detail-reactions .detail-bookmark.is-saved { color: #211d1f; }
 .like-pop svg { animation: heart-pop .5s cubic-bezier(.17,.89,.32,1.4); }

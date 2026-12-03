@@ -37,6 +37,10 @@ export type PostComment = {
   isMine: boolean
   isAuthor: boolean
   isAdminAuthor: boolean
+  // 답글이면 원래 댓글 id, 일반 댓글이면 null
+  parentId: number | null
+  // 답글이 남아 있어서 "삭제된 댓글입니다"로 보이는 댓글
+  deleted: boolean
 }
 
 export type RelationshipStatus = "솔로" | "커플" | "부부"
@@ -84,6 +88,8 @@ type CommentRow = {
   is_mine: boolean
   is_author?: boolean
   is_admin_author?: boolean
+  parent_id?: number | null
+  deleted?: boolean
 }
 
 const MISSING = "미입력"
@@ -264,6 +270,8 @@ export async function fetchComments(postId: number): Promise<PostComment[]> {
     isMine: row.is_mine,
     isAuthor: row.is_author ?? false,
     isAdminAuthor: row.is_admin_author ?? false,
+    parentId: row.parent_id ?? null,
+    deleted: row.deleted ?? false,
   }))
 }
 
@@ -355,28 +363,21 @@ export async function deleteResolution(postId: number) {
   if (error) throw error
 }
 
-export async function createComment(postId: number, body: string) {
+// parentId를 주면 그 댓글의 답글로 달림
+export async function createComment(postId: number, body: string, parentId: number | null = null) {
   const profile = await fetchMyProfile()
   const { error } = await supabase.from("comments").insert({
     post_id: postId,
+    // 일반 댓글은 parent_id를 보내지 않음 (기본값 null)
+    ...(parentId ? { parent_id: parentId } : {}),
     body,
     relationship: relationshipLabel(profile?.status, profile?.relationship),
   })
   if (error) throw error
 }
 
-export async function updateComment(commentId: number, body: string) {
-  const { error } = await supabase
-    .from("comments")
-    .update({ body })
-    .eq("id", commentId)
-  if (error) throw error
-}
-
+// 답글이 달린 댓글은 "삭제된 댓글입니다"로 남고, 아니면 완전히 지워짐 (013_comment_replies.sql)
 export async function deleteComment(commentId: number) {
-  const { error } = await supabase
-    .from("comments")
-    .delete()
-    .eq("id", commentId)
+  const { error } = await supabase.rpc("delete_comment", { comment_id: commentId })
   if (error) throw error
 }
