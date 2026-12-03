@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import TermsSheet, { type TermsKind } from './Terms'
 
 function GoogleLogo() {
   return (
@@ -36,6 +37,98 @@ export default function LoginModal({
   // 어떤 버튼으로 이동 중인지 (중복 클릭 방지 + 버튼 문구 표시)
   const [loading, setLoading] = useState<Provider | null>(null)
   const [error, setError] = useState('')
+  // 이메일 로그인 / 회원가입 화면 전환
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [info, setInfo] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [termsOpen, setTermsOpen] = useState<TermsKind | null>(null)
+
+  const switchMode = (next: 'login' | 'signup' | 'reset') => {
+    setMode(next)
+    setError('')
+    setInfo('')
+    setPassword('')
+    setPasswordConfirm('')
+  }
+
+  // 이메일 + 비밀번호로 로그인하거나 새 계정을 만들어요
+  const submitEmail = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setInfo('')
+    if (mode === 'signup') {
+      if (password.length < 6) {
+        setError('비밀번호는 6자 이상이어야 해요.')
+        return
+      }
+      if (password !== passwordConfirm) {
+        setError('비밀번호가 서로 달라요.')
+        return
+      }
+      if (!agreed) {
+        setError('이용약관과 개인정보처리방침에 동의해 주세요.')
+        return
+      }
+    }
+    setSubmitting(true)
+    if (mode === 'reset') {
+      // 메일의 링크를 누르면 지금 페이지로 돌아와 새 비밀번호를 정하는 창이 떠요
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname,
+      })
+      setSubmitting(false)
+      if (error) {
+        setError('메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.')
+        return
+      }
+      setInfo('비밀번호 재설정 메일을 보냈어요. 메일의 링크를 눌러 주세요.')
+      return
+    }
+    if (mode === 'login') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      setSubmitting(false)
+      if (error) {
+        setError(
+          error.message.includes('Email not confirmed')
+            ? '이메일 인증을 먼저 완료해 주세요.'
+            : '이메일 또는 비밀번호가 맞지 않아요.',
+        )
+        return
+      }
+      onClose()
+    } else {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname },
+      })
+      setSubmitting(false)
+      if (error) {
+        setError(
+          error.message.toLowerCase().includes('already')
+            ? '이미 가입된 이메일이에요. 로그인해 주세요.'
+            : '회원가입을 하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        )
+        return
+      }
+      // 이메일 인증이 켜져 있으면 이미 가입된 이메일도 성공처럼 돌아오고, identities만 비어 있어요
+      if (data.user && data.user.identities?.length === 0) {
+        setError('이미 가입된 이메일이에요. 로그인해 주세요.')
+        return
+      }
+      if (data.session) {
+        onClose()
+      } else {
+        // 이메일 인증이 켜져 있으면 세션 없이 돌아와요
+        switchMode('login')
+        setInfo('인증 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.')
+      }
+    }
+  }
 
   // 구글/카카오 로그인 화면으로 이동했다가, 로그인 후 지금 보던 페이지로 돌아와요
   const loginWith = async (provider: Provider) => {
@@ -71,13 +164,127 @@ export default function LoginModal({
           </svg>
         </button>
         {notice && <p className="mb-3 pr-8 text-sm font-bold text-pink-500">{notice}</p>}
-        <h2 className="mb-1 text-lg font-bold">로그인</h2>
+        <h2 className="mb-1 text-lg font-bold">{mode === 'login' ? '로그인' : mode === 'signup' ? '회원가입' : '비밀번호 찾기'}</h2>
         <p className="mb-5 text-sm text-gray-500">
-          {KAKAO_ENABLED
-            ? '카카오 또는 구글 계정으로 바로 시작할 수 있어요.'
-            : '구글 계정으로 바로 시작할 수 있어요.'}
+          {mode === 'login'
+            ? '이메일로 로그인하거나 소셜 계정으로 바로 시작하세요.'
+            : mode === 'signup'
+              ? '이메일과 비밀번호로 새 계정을 만들어요.'
+              : '가입한 이메일로 비밀번호 재설정 링크를 보내드려요.'}
         </p>
         {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+        {mode === 'signup' && error.startsWith('이미 가입된') && (
+          // 이미 가입한 사람은 비밀번호를 잊었을 가능성이 커서 바로 갈 수 있게 해요 (입력한 이메일은 그대로 유지)
+          <p className="-mt-1 mb-2 text-xs text-gray-500">
+            <button type="button" className="font-semibold text-pink-500 underline underline-offset-2 hover:text-pink-600" onClick={() => switchMode('login')}>
+              로그인하기
+            </button>
+            {' · '}
+            <button type="button" className="font-semibold text-pink-500 underline underline-offset-2 hover:text-pink-600" onClick={() => switchMode('reset')}>
+              비밀번호를 잊으셨나요?
+            </button>
+          </p>
+        )}
+        {info && <p className="mb-2 text-sm text-pink-500">{info}</p>}
+        <form className="flex flex-col gap-2" onSubmit={submitEmail}>
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="example@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-pink-400"
+          />
+          {mode !== 'reset' && (
+            <input
+              type="password"
+              required
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              placeholder={mode === 'signup' ? '비밀번호 (6자 이상)' : '비밀번호'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-pink-400"
+            />
+          )}
+          {mode === 'signup' && (
+            <input
+              type="password"
+              required
+              autoComplete="new-password"
+              placeholder="비밀번호 다시 입력"
+              value={passwordConfirm}
+              onChange={(e) => setPasswordConfirm(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-pink-400"
+            />
+          )}
+          {mode === 'signup' && (
+            // 입력하는 동안 조건을 채웠는지 바로 보여줘요
+            <ul className="flex gap-3 px-1 text-[11px]">
+              <li className={password.length >= 6 ? 'text-pink-500' : 'text-gray-400'}>
+                {password.length >= 6 ? '✓' : '·'} 6자 이상
+              </li>
+              <li
+                className={
+                  passwordConfirm && password === passwordConfirm ? 'text-pink-500' : 'text-gray-400'
+                }
+              >
+                {passwordConfirm && password === passwordConfirm ? '✓' : '·'} 비밀번호 일치
+              </li>
+            </ul>
+          )}
+          {mode === 'signup' && (
+            <label className="mt-1 flex cursor-pointer items-start gap-2 px-1 text-xs text-gray-600">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-pink-500"
+              />
+              <span>
+                <button type="button" className="font-semibold text-pink-500 underline underline-offset-2 hover:text-pink-600" onClick={(e) => { e.preventDefault(); setTermsOpen('terms') }}>
+                  이용약관
+                </button>
+                {' 및 '}
+                <button type="button" className="font-semibold text-pink-500 underline underline-offset-2 hover:text-pink-600" onClick={(e) => { e.preventDefault(); setTermsOpen('privacy') }}>
+                  개인정보처리방침
+                </button>
+                에 동의합니다 <span className="text-pink-500">(필수)</span>
+              </span>
+            </label>
+          )}
+          <button
+            type="submit"
+            disabled={submitting || loading !== null}
+            className="w-full rounded-xl bg-pink-500 p-2.5 font-semibold text-white transition hover:bg-pink-600 disabled:opacity-60"
+          >
+            {submitting
+              ? '잠시만요…'
+              : mode === 'login'
+                ? '로그인'
+                : mode === 'signup'
+                  ? '회원가입'
+                  : '재설정 메일 보내기'}
+          </button>
+          {mode === 'login' && (
+            <button
+              type="button"
+              className="-my-0.5 origin-right scale-[0.8] self-end text-[10px] text-pink-400 underline underline-offset-2 transition hover:text-pink-600"
+              onClick={() => switchMode('reset')}
+            >
+              비밀번호를 잊으셨나요?
+            </button>
+          )}
+        </form>
+
+        {mode !== 'reset' && (
+          <>
+        <div className="my-4 flex items-center gap-3 text-xs text-gray-400">
+          <span className="h-px flex-1 bg-gray-200" />
+          또는
+          <span className="h-px flex-1 bg-gray-200" />
+        </div>
+
         <div className="flex flex-col gap-2">
           <button
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white p-2.5 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
@@ -108,6 +315,116 @@ export default function LoginModal({
             </button>
           )}
         </div>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-400">
+            소셜 계정으로 계속하면{' '}
+            <button type="button" className="underline underline-offset-2 hover:text-pink-500" onClick={() => setTermsOpen('terms')}>
+              이용약관
+            </button>
+            {' 및 '}
+            <button type="button" className="underline underline-offset-2 hover:text-pink-500" onClick={() => setTermsOpen('privacy')}>
+              개인정보처리방침
+            </button>
+            에 동의하는 것으로 간주돼요.
+          </p>
+          </>
+        )}
+
+        <p className="mt-5 text-center text-sm text-gray-500">
+          {mode === 'login' ? '아직 계정이 없다면? ' : mode === 'signup' ? '이미 계정이 있다면? ' : '비밀번호가 기억났다면? '}
+          <button
+            type="button"
+            className="font-bold text-pink-500 underline underline-offset-2 hover:text-pink-600"
+            onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+          >
+            {mode === 'login' ? '회원가입' : '로그인'}
+          </button>
+        </p>
+        {termsOpen && <TermsSheet kind={termsOpen} onClose={() => setTermsOpen(null)} />}
+      </div>
+    </div>
+  )
+}
+
+// 비밀번호 재설정 메일의 링크로 들어오면 새 비밀번호를 정하는 창
+export function ResetPasswordModal({ onClose }: { onClose: () => void }) {
+  const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (password.length < 6) {
+      setError('비밀번호는 6자 이상이어야 해요.')
+      return
+    }
+    if (password !== passwordConfirm) {
+      setError('비밀번호가 서로 달라요.')
+      return
+    }
+    setSubmitting(true)
+    const { error } = await supabase.auth.updateUser({ password })
+    setSubmitting(false)
+    if (error) {
+      setError(
+        error.message.toLowerCase().includes('different')
+          ? '이전과 다른 비밀번호를 입력해 주세요.'
+          : '비밀번호를 바꾸지 못했어요. 메일 링크를 다시 받아 주세요.',
+      )
+      return
+    }
+    setDone(true)
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="relative w-80 rounded-2xl bg-white p-6">
+        <h2 className="mb-1 text-lg font-bold">새 비밀번호 설정</h2>
+        {done ? (
+          <>
+            <p className="mb-5 text-sm text-gray-500">비밀번호가 바뀌었어요. 이제 새 비밀번호로 로그인할 수 있어요.</p>
+            <button
+              className="w-full rounded-xl bg-pink-500 p-2.5 font-semibold text-white transition hover:bg-pink-600"
+              onClick={onClose}
+            >
+              확인
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="mb-5 text-sm text-gray-500">앞으로 사용할 비밀번호를 입력해 주세요.</p>
+            {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+            <form className="flex flex-col gap-2" onSubmit={submit}>
+              <input
+                type="password"
+                required
+                autoComplete="new-password"
+                placeholder="새 비밀번호 (6자 이상)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-pink-400"
+              />
+              <input
+                type="password"
+                required
+                autoComplete="new-password"
+                placeholder="새 비밀번호 다시 입력"
+                value={passwordConfirm}
+                onChange={(e) => setPasswordConfirm(e.target.value)}
+                className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-pink-400"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full rounded-xl bg-pink-500 p-2.5 font-semibold text-white transition hover:bg-pink-600 disabled:opacity-60"
+              >
+                {submitting ? '잠시만요…' : '비밀번호 바꾸기'}
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   )

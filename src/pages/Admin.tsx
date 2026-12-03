@@ -6,6 +6,11 @@ import {
   saveTerm,
   type AdminTerm,
 } from "../data/hotTopics"
+import {
+  deleteInquiry,
+  setInquiryRead,
+  type Inquiry,
+} from "../data/inquiries"
 import type { Page } from "../types"
 import { Header, MobileNav } from "./Home"
 
@@ -103,13 +108,84 @@ function TermRow({ item }: { item: AdminTerm }) {
   )
 }
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+function InquiryCard({ item }: { item: Inquiry }) {
+  const revalidator = useRevalidator()
+  const [busy, setBusy] = useState(false)
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    try {
+      await action()
+      await revalidator.revalidate()
+    } catch {
+      window.alert("처리하지 못했어요. 잠시 후 다시 시도해주세요.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function remove() {
+    if (!window.confirm("이 문의를 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return
+    void run(() => deleteInquiry(item.id))
+  }
+
+  const replyHref = `mailto:${item.replyEmail}?subject=${encodeURIComponent(
+    `[연애해방] ${item.category} 답변드립니다`,
+  )}`
+
+  return (
+    <article className={`admin-inquiry ${item.isRead ? "" : "is-unread"}`}>
+      <div className="admin-inquiry-head">
+        <span className={`tag ${item.category === "신고" ? "is-report" : ""}`}>
+          {item.category}
+        </span>
+        {!item.isRead && <span className="new">NEW</span>}
+        <a href={replyHref}>{item.replyEmail}</a>
+        <span>{item.fromMember ? "회원" : "비회원"}</span>
+        <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+      </div>
+      <p className="admin-inquiry-body">{item.body}</p>
+      <div className="admin-inquiry-actions">
+        <a className="admin-action" href={replyHref}>
+          답장하기
+        </a>
+        <button
+          className="admin-action"
+          disabled={busy}
+          onClick={() => void run(() => setInquiryRead(item.id, !item.isRead))}
+        >
+          {item.isRead ? "안 읽음으로" : "읽음 처리"}
+        </button>
+        <button className="admin-action danger" disabled={busy} onClick={remove}>
+          삭제
+        </button>
+      </div>
+    </article>
+  )
+}
+
 export default function Admin({
   terms,
+  inquiries,
   onNavigate,
 }: {
   terms: AdminTerm[]
+  inquiries: Inquiry[]
   onNavigate: (page: Page) => void
 }) {
+  const [tab, setTab] = useState<"terms" | "inquiries">("terms")
+  const unread = inquiries.filter((item) => !item.isRead).length
+
   return (
     <div className="candidate-page page-b-white feed-page">
       <Header active="admin" onNavigate={onNavigate} />
@@ -117,19 +193,53 @@ export default function Admin({
         <section className="feed-intro">
           <div>
             <span className="section-kicker">ADMIN</span>
-            <h1>지금 Hot한 주제 관리</h1>
-            <p>삭제한 검색어는 복구하기 전까지 순위에 다시 나오지 않아요.</p>
+            <h1>관리자 페이지</h1>
+            <p>
+              {tab === "terms"
+                ? "삭제한 검색어는 복구하기 전까지 순위에 다시 나오지 않아요."
+                : "홈 하단 ‘관리자에게 문의하기’로 들어온 문의예요. 답장하기를 누르면 보낸 사람에게 메일을 쓸 수 있어요."}
+            </p>
           </div>
         </section>
 
-        <section className="admin-term-list">
-          {terms.map((item) => (
-            <TermRow
-              key={`${item.term}:${item.label}:${item.pinnedRank}:${item.hidden}`}
-              item={item}
-            />
-          ))}
-        </section>
+        <div className="admin-tabs" role="tablist">
+          <button
+            role="tab"
+            aria-selected={tab === "terms"}
+            className={tab === "terms" ? "is-active" : ""}
+            onClick={() => setTab("terms")}
+          >
+            Hot 주제
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === "inquiries"}
+            className={tab === "inquiries" ? "is-active" : ""}
+            onClick={() => setTab("inquiries")}
+          >
+            문의함
+            {unread > 0 && <span className="admin-badge">{unread}</span>}
+          </button>
+        </div>
+
+        {tab === "terms" ? (
+          <section className="admin-term-list">
+            {terms.map((item) => (
+              <TermRow
+                key={`${item.term}:${item.label}:${item.pinnedRank}:${item.hidden}`}
+                item={item}
+              />
+            ))}
+          </section>
+        ) : (
+          <section className="admin-inquiry-list">
+            {inquiries.length === 0 ? (
+              <p className="admin-inquiry-empty">아직 들어온 문의가 없어요.</p>
+            ) : (
+              inquiries.map((item) => <InquiryCard key={item.id} item={item} />)
+            )}
+          </section>
+        )}
       </main>
       <MobileNav active="admin" onNavigate={onNavigate} />
     </div>

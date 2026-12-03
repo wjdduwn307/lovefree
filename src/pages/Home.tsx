@@ -15,6 +15,8 @@ import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
 import { usePromptLogin } from "../lib/loginPrompt"
 import LoginModal from "./LoginModal"
+import TermsSheet, { type TermsKind } from "./Terms"
+import InquiryModal from "./InquiryModal"
 import LikeButton from "./LikeButton"
 import SaveButton from "./SaveButton"
 import SearchOverlay from "./SearchOverlay"
@@ -181,10 +183,19 @@ export function Header({
           >
             해결 후기
           </a>
-        </nav>
-        <div className="header-actions">
           <button
             className="icon-button header-cafe"
+            aria-label="연애해방 cafe 입장"
+            title="연애해방 cafe 입장"
+            onClick={enterCafe}
+          >
+            <img src="/home/cafe-icon.svg" alt="" />
+          </button>
+        </nav>
+        <div className="header-actions">
+          {/* 메뉴 줄이 숨겨지는 좁은 화면(900px 이하)에서만 보이는 카페 아이콘 */}
+          <button
+            className="icon-button header-cafe header-cafe-mobile"
             aria-label="연애해방 cafe 입장"
             title="연애해방 cafe 입장"
             onClick={enterCafe}
@@ -811,7 +822,47 @@ export default function Home({
           </span>
         </section>
       </main>
+      <SiteFooter onNavigate={onNavigate} />
       <MobileNav onNavigate={onNavigate} />
     </div>
+  )
+}
+
+function SiteFooter({ onNavigate }: { onNavigate?: (page: Page) => void }) {
+  const [termsOpen, setTermsOpen] = useState<TermsKind | null>(null)
+  const [inquiryOpen, setInquiryOpen] = useState(false)
+  const enterCafe = useEnterCafe()
+  const go = (page: Page) => (event: MouseEvent) => {
+    event.preventDefault()
+    onNavigate?.(page)
+  }
+
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <Logo inverse />
+        <div className="site-footer-body">
+          <nav className="site-footer-links" aria-label="사이트 정보">
+            <button type="button" onClick={() => setTermsOpen("terms")}>이용약관</button>
+            <button type="button" className="is-strong" onClick={() => setTermsOpen("privacy")}>
+              개인정보처리방침
+            </button>
+            <a href="#" onClick={go("feed")}>고민 나누기</a>
+            <a href="#" onClick={go("places")}>해방 장소</a>
+            <button type="button" className="site-footer-cafe" onClick={enterCafe}>
+              <img src="/home/cafe-icon.svg" alt="" />
+              연애해방 cafe
+            </button>
+          </nav>
+          <p>연애해방 | 연애 고민, 함께 답을 찾는 곳</p>
+          <p>Copyright © {new Date().getFullYear()} 연애해방. All Rights Reserved.</p>
+          <button type="button" className="site-footer-mail" onClick={() => setInquiryOpen(true)}>
+            관리자에게 문의하기
+          </button>
+        </div>
+      </div>
+      {termsOpen && <TermsSheet kind={termsOpen} onClose={() => setTermsOpen(null)} />}
+      {inquiryOpen && <InquiryModal onClose={() => setInquiryOpen(false)} />}
+    </footer>
   )
 }

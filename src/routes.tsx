@@ -30,6 +30,7 @@ import {
   fetchPlaceReviews,
   fetchSavedPlaces,
 } from "./data/places"
+import { fetchInquiries } from "./data/inquiries"
 import { LoginPromptContext, usePromptLogin } from "./lib/loginPrompt"
 import { ToastContext } from "./lib/toast"
 import { supabase } from "./lib/supabase"
@@ -39,7 +40,7 @@ import DetailwithReview from "./pages/DetailwithReview"
 import Feed from "./pages/Feed"
 import FeedReviews from "./pages/Feed_Reviews"
 import Home, { Icon } from "./pages/Home"
-import LoginModal from "./pages/LoginModal"
+import LoginModal, { ResetPasswordModal } from "./pages/LoginModal"
 import MyPosts from "./pages/MyPosts"
 import Profile from "./pages/Profile"
 import Places from "./pages/Places"
@@ -112,7 +113,12 @@ async function searchLoader({ request }: LoaderFunctionArgs) {
 
 async function adminLoader() {
   if (!(await fetchIsAdmin())) throw redirect(paths.home)
-  return fetchAdminTerms()
+  // 문의함 테이블(009_inquiries.sql)이 아직 없어도 Hot 주제 관리는 열리게
+  const [terms, inquiries] = await Promise.all([
+    fetchAdminTerms(),
+    fetchInquiries().catch(() => []),
+  ])
+  return { terms, inquiries }
 }
 
 // 저장한 장소의 별점·후기 수를 보여주려고 장소 후기도 같이 불러옴 (못 불러와도 글 목록은 열리게)
@@ -187,9 +193,12 @@ function RootLayout() {
 
   // 로그아웃하면 화면 가운데에 잠깐 안내를 띄움 (관리자 화면처럼 페이지가 바뀌어도 유지)
   const [logoutNotice, setLogoutNotice] = useState(0)
+  // 비밀번호 재설정 메일의 링크로 들어오면 새 비밀번호 창을 띄움
+  const [recovering, setRecovering] = useState(passwordRecoveryPending)
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") setLogoutNotice(Date.now())
+      if (event === "PASSWORD_RECOVERY") setRecovering(true)
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -219,6 +228,14 @@ function RootLayout() {
         <ScrollRestoration />
         {loginPrompt && (
           <LoginModal notice={loginPrompt.notice} onClose={closeLoginPrompt} />
+        )}
+        {recovering && (
+          <ResetPasswordModal
+            onClose={() => {
+              passwordRecoveryPending = false
+              setRecovering(false)
+            }}
+          />
         )}
         {toast && (
           <div className="save-toast" key={toast.id} role="status">
@@ -366,10 +383,12 @@ function ProfileRoute() {
 }
 
 function AdminRoute() {
-  usePageTitle("관리자")
+  usePageTitle("관리자 페이지")
+  const { terms, inquiries } = useLoaderData<typeof adminLoader>()
   return (
     <Admin
-      terms={useLoaderData<typeof adminLoader>()}
+      terms={terms}
+      inquiries={inquiries}
       onNavigate={usePageNavigation()}
     />
   )
@@ -482,9 +501,13 @@ const router = createBrowserRouter([
   },
 ])
 
+// 화면이 뜨기 전에 재설정 링크 처리가 끝나도 놓치지 않도록 기억해 둠
+let passwordRecoveryPending = false
+
 // 로그인/로그아웃하면 "내 글" 표시가 달라지므로 화면 데이터를 다시 불러옴
 let currentUserId: string | undefined
 supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") passwordRecoveryPending = true
   const nextUserId = session?.user.id
   if (event !== "INITIAL_SESSION" && nextUserId !== currentUserId) {
     window.setTimeout(() => router.revalidate(), 0)
