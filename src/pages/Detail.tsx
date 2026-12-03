@@ -13,7 +13,7 @@ import {
   type Resolution,
 } from "../data/feedPosts"
 import { useIsAdmin } from "../lib/useIsAdmin"
-import { displayRelationship } from "../lib/relationship"
+import { displayRelationship, relationshipLabel } from "../lib/relationship"
 import type { Page } from "../types"
 import { AuthorName, Header, Icon, MobileNav } from "./Home"
 import LikeButton from "./LikeButton"
@@ -137,7 +137,7 @@ export default function Detail({
             </div>
             <dl>
               <div>
-                <dt>연애 기간</dt>
+                <dt>관계</dt>
                 <dd>{displayRelationship(post.relationship) ?? "미입력"}</dd>
               </div>
               <div>
@@ -255,7 +255,7 @@ export default function Detail({
                   highlight={post.isMine}
                 />
                 <span>
-                  {displayRelationship(myProfile?.relationship) ?? "연애 기간 미입력"}
+                  {relationshipLabel(myProfile?.status, myProfile?.relationship) ?? "관계 정보 미입력"}
                 </span>
               </div>
               <textarea

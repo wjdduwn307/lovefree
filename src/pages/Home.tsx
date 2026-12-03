@@ -292,7 +292,7 @@ function StoryCard({
         <div>
           <AuthorName admin={story.isAdminAuthor} name="익명의 해방이" />
           <span>
-            {/* 글쓴이가 프로필에 설정한 연애 기간 (글 쓸 때 기준) */}
+            {/* 글쓴이가 프로필에 설정한 관계 상태·기간 (글 쓸 때 기준) */}
             {relationship && (
               <>
                 <b>{relationship}</b> ·{" "}

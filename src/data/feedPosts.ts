@@ -1,3 +1,4 @@
+import { relationshipLabel } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 
 export type Resolution = {
@@ -15,7 +16,7 @@ export type FeedPost = {
   time: string
   createdAt: string
   savedAt: string | null
-  // 글쓴이 프로필의 연애 기간(글 쓸 때 기준). 화면에는 displayRelationship으로 표시
+  // 글쓴이 프로필의 관계 상태·기간(글 쓸 때 기준, 예: "솔로 · 2년"). 화면에는 displayRelationship으로 표시
   relationship: string | null
   authorGender: string
   partnerGender: string
@@ -38,7 +39,10 @@ export type PostComment = {
   isAdminAuthor: boolean
 }
 
+export type RelationshipStatus = "솔로" | "커플" | "부부"
+
 export type MyProfile = {
+  status: RelationshipStatus | null
   relationship: string | null
   myGender: string | null
   partnerGender: string | null
@@ -275,6 +279,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
   if (error) throw error
   if (!data) return null
   return {
+    status: data.relationship_status ?? null,
     relationship: data.relationship,
     myGender: data.my_gender,
     partnerGender: data.partner_gender,
@@ -287,6 +292,7 @@ export async function saveMyProfile(profile: MyProfile) {
 
   const { error } = await supabase.from("profiles").upsert({
     id: auth.session.user.id,
+    relationship_status: profile.status,
     relationship: profile.relationship,
     my_gender: profile.myGender,
     partner_gender: profile.partnerGender,
@@ -300,7 +306,7 @@ export async function createPost(input: PostInput) {
     .from("posts")
     .insert({
       ...input,
-      relationship: profile?.relationship ?? null,
+      relationship: relationshipLabel(profile?.status, profile?.relationship),
       author_gender: profile?.myGender ?? null,
       partner_gender: profile?.partnerGender ?? null,
     })
@@ -354,7 +360,7 @@ export async function createComment(postId: number, body: string) {
   const { error } = await supabase.from("comments").insert({
     post_id: postId,
     body,
-    relationship: profile?.relationship ?? null,
+    relationship: relationshipLabel(profile?.status, profile?.relationship),
   })
   if (error) throw error
 }

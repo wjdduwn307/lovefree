@@ -483,6 +483,8 @@ button.b-place-item:hover strong { color: var(--pink); }
 .gender-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .gender-fields fieldset { border-bottom: 0; }
 .gender-options { grid-template-columns: repeat(2, 1fr); }
+.status-options { grid-template-columns: repeat(4, 1fr); }
+.legend-note { margin-left: 8px; color: #b3a5aa; font-size: 10px; font-weight: 500; }
 .profile-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 22px; }.profile-actions .cancel-button { min-width: 88px; }.profile-actions .primary-button { height: 50px; }
 
 /* Feed */

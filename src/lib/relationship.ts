@@ -25,6 +25,11 @@ export function parseRelationship(value: string | null | undefined) {
   return { years: match[1] ?? "", months: match[2] ?? "" }
 }
 
+// 글·댓글에 함께 저장할 글자: 관계 상태 + 관계 기간 → "솔로 · 2년", "커플", "8개월". 둘 다 없으면 null
+export function relationshipLabel(status: string | null | undefined, period: string | null | undefined) {
+  return [status, period].filter(Boolean).join(" · ") || null
+}
+
 // 화면에 보여줄 글자. 없으면 null이라서 표시할 곳에서 숨기면 돼요.
 // 예전 댓글의 "2년째 연애 중" 같은 표현은 "2년"으로 줄여서 보여줘요.
 export function displayRelationship(value: string | null | undefined) {

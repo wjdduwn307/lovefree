@@ -4,6 +4,7 @@ import {
   isSignedIn,
   saveMyProfile,
   type MyProfile,
+  type RelationshipStatus,
 } from "../data/feedPosts"
 import {
   formatRelationship,
@@ -25,6 +26,7 @@ type ScreenProps = {
 const avatarThemes = ["coral", "blue", "violet", "mint"]
 const NONE = "선택 안 함"
 const genderOptions = [NONE, "여성", "남성", "기타"]
+const statusOptions: RelationshipStatus[] = ["솔로", "커플", "부부"]
 
 // 숫자만 남기고 최댓값을 넘지 않게 함
 function toNumberText(value: string, max: number) {
@@ -66,6 +68,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   const cafe = useCafeProfile(session?.user.id)
   const avatarTheme = getAvatarTheme(session?.user.id)
   // 처음 설정하거나 예전 형식(구간)으로 저장된 경우에는 '선택 안 함'에서 시작
+  const [status, setStatus] = useState<RelationshipStatus | null>(profile?.status ?? null)
   const savedPeriod = parseRelationship(profile?.relationship)
   const [periodNone, setPeriodNone] = useState(!savedPeriod)
   const [years, setYears] = useState(savedPeriod?.years ?? "")
@@ -87,7 +90,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
     try {
       const relationship = periodNone ? null : formatRelationship(years, months)
       if (!periodNone && !relationship) setPeriodNone(true)
-      await saveMyProfile({ relationship, myGender, partnerGender })
+      await saveMyProfile({ status, relationship, myGender, partnerGender })
       setSaved(true)
       window.setTimeout(() => setSaved(false), 2200)
     } catch {
@@ -209,7 +212,30 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
 
             <fieldset>
               <legend>
-                <span>01</span> 연애 기간
+                <span>00</span> 관계 상태
+              </legend>
+              <div className="option-grid status-options">
+                {[...statusOptions, null].map((item) => (
+                  <label className={status === item ? "selected" : ""} key={item ?? NONE}>
+                    <input
+                      type="radio"
+                      name="relationship-status"
+                      checked={status === item}
+                      onChange={() => setStatus(item)}
+                    />
+                    <span>{item ?? NONE}</span>
+                    <i />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>
+                <span>01</span> 관계 기간
+                <small className="legend-note">
+                  {status === "솔로" ? "마지막 연애가 끝난 지" : status === "부부" ? "부부가 된 기간" : "지금 관계를 이어온 기간"}
+                </small>
               </legend>
               <div className="option-grid relationship-choice">
                 <label className={periodNone ? "selected" : ""}>
@@ -228,7 +254,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   <input
                     type="radio"
                     name="relationship"
-                    aria-label="연애 기간 직접 입력"
+                    aria-label="관계 기간 직접 입력"
                     checked={!periodNone}
                     onChange={() => setPeriodNone(false)}
                   />
@@ -237,7 +263,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                       className="period-number"
                       inputMode="numeric"
                       placeholder="0"
-                      aria-label="연애 기간 년"
+                      aria-label="관계 기간 년"
                       value={years}
                       onFocus={() => setPeriodNone(false)}
                       onChange={(event) =>
@@ -249,7 +275,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                       className="period-number"
                       inputMode="numeric"
                       placeholder="0"
-                      aria-label="연애 기간 개월"
+                      aria-label="관계 기간 개월"
                       value={months}
                       onFocus={() => setPeriodNone(false)}
                       onChange={(event) =>
