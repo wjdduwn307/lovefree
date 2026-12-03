@@ -88,7 +88,10 @@ export default function Saved({
                 key={`place-${item.place.id}`}
                 place={item.place}
                 summary={summaries.get(item.place.id)}
-                onSelect={() => navigate("/places", { state: { placeId: item.place.id } })}
+                onSelect={() => {
+                  const { id, name, address, category, lat, lng, kakaoUrl } = item.place
+                  navigate("/places", { state: { place: { id, name, address, category, lat, lng, kakaoUrl } } })
+                }}
               />
             ),
           )}

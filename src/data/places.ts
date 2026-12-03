@@ -194,21 +194,26 @@ export type PlaceReviewInput = {
   image: File | null
 }
 
-export async function createPlaceReview(input: PlaceReviewInput) {
-  // 처음 후기가 달리는 장소면 장소부터 저장 (이미 있으면 그대로 둠)
-  const { error: placeError } = await supabase.from("places").upsert(
+// 카카오에서 고른 장소를 places에 등록 (이미 있으면 그대로 둠)
+async function ensurePlace(place: PlaceInfo) {
+  const { error } = await supabase.from("places").upsert(
     {
-      id: input.place.id,
-      name: input.place.name,
-      address: input.place.address,
-      category: input.place.category,
-      lat: input.place.lat,
-      lng: input.place.lng,
-      kakao_url: input.place.kakaoUrl,
+      id: place.id,
+      name: place.name,
+      address: place.address,
+      category: place.category,
+      lat: place.lat,
+      lng: place.lng,
+      kakao_url: place.kakaoUrl,
     },
     { onConflict: "id", ignoreDuplicates: true },
   )
-  if (placeError) throw placeError
+  if (error) throw error
+}
+
+export async function createPlaceReview(input: PlaceReviewInput) {
+  // 처음 후기가 달리는 장소면 장소부터 저장
+  await ensurePlace(input.place)
 
   const imagePath = input.image ? await uploadImage(input.image) : null
   const { error } = await supabase.from("place_reviews").insert({
@@ -288,8 +293,10 @@ export async function fetchSavedPlaces(): Promise<SavedPlace[]> {
   )
 }
 
-export async function savePlace(placeId: string) {
-  const { error } = await supabase.from("saved_places").insert({ place_id: placeId })
+// 후기가 없는 장소(카카오 검색 결과)도 저장할 수 있게 장소부터 등록
+export async function savePlace(place: PlaceInfo) {
+  await ensurePlace(place)
+  const { error } = await supabase.from("saved_places").insert({ place_id: place.id })
   // 이미 저장한 장소면 그대로 둠
   if (error && error.code !== "23505") throw error
 }

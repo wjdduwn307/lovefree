@@ -21,6 +21,7 @@ import {
   getMyLocation,
   hasKakaoKey,
   loadKakao,
+  searchKakaoPlaces,
   type LocationFailure,
 } from "../lib/kakao"
 import { usePromptLogin } from "../lib/loginPrompt"
@@ -32,6 +33,7 @@ import { CATEGORY_PATHS, svgAttrs } from "../data/categoryIcons"
 import CategoryIcon from "./CategoryIcon"
 
 type Tab = "map" | "feed"
+type KakaoSearch = { query: string; status: "loading" | "done" | "error"; results: PlaceInfo[] }
 type Sort = "인기순" | "최신순" | "거리순"
 const SORTS: Sort[] = ["인기순", "최신순", "거리순"]
 const NEARBY_METERS = 5000
@@ -40,7 +42,7 @@ type LocationStatus = "pending" | "ok" | LocationFailure
 const LOCATION_HELP: Record<LocationFailure, { title: string; body: string }> = {
   denied: {
     title: "위치 권한이 차단되어 있어요",
-    body: "주소창 왼쪽 아이콘 → 사이트 설정 → 위치를 ‘허용’으로 바꾼 뒤 새로고침해주세요.",
+    body: "주소창 아이콘 → 사이트 설정 → 위치를 ‘허용’으로 바꾼 뒤 새로고침해주세요.",
   },
   unavailable: {
     title: "현재 위치를 찾지 못했어요",
@@ -120,12 +122,12 @@ function PlaceLikeButton({ review, onDone }: { review: PlaceReview; onDone: () =
 
 // 지도의 장소 저장 (프로필 > 저장 목록 > 장소에서 다시 볼 수 있음)
 export function PlaceSaveButton({
-  placeId,
+  place,
   saved: savedNow,
   onDone,
   withLabel = false,
 }: {
-  placeId: string
+  place: PlaceInfo
   saved: boolean
   onDone: () => Promise<unknown>
   withLabel?: boolean
@@ -144,8 +146,8 @@ export function PlaceSaveButton({
     const next = !saved
     setPending(next)
     try {
-      if (next) await savePlace(placeId)
-      else await unsavePlace(placeId)
+      if (next) await savePlace(place)
+      else await unsavePlace(place.id)
       showToast(next ? "장소를 저장했어요. 프로필의 저장 목록에서 볼 수 있어요" : "장소 저장을 취소했어요")
       await onDone()
     } catch {
@@ -349,6 +351,9 @@ function MapTab({
   onWriteAt,
   savedPlaceIds,
   onRefresh,
+  extraPlace,
+  kakaoSearch,
+  onPickKakao,
 }: {
   places: PlaceSummary[]
   query: string
@@ -361,10 +366,17 @@ function MapTab({
   onWriteAt: (place: PlaceInfo) => void
   savedPlaceIds: Set<string>
   onRefresh: () => Promise<unknown>
+  extraPlace: PlaceSummary | null   // 검색으로 고른, 지금 목록에 없는 장소 (후기 없는 곳 포함)
+  kakaoSearch: KakaoSearch | null
+  onPickKakao: (place: PlaceInfo) => void
 }) {
   const [showPopular, setShowPopular] = useState(true)
   const [shakeKey, setShakeKey] = useState(0)
-  const selected = places.find((place) => place.id === selectedId) ?? null
+  const mapPlaces = useMemo(
+    () => (extraPlace && !places.some((place) => place.id === extraPlace.id) ? [...places, extraPlace] : places),
+    [places, extraPlace],
+  )
+  const selected = mapPlaces.find((place) => place.id === selectedId) ?? null
   const base = myLocation ?? DEFAULT_CENTER
   const distanceOf = (place: LatLng) => (myLocation ? formatDistance(distanceMeters(myLocation, place)) : null)
 
@@ -378,6 +390,13 @@ function MapTab({
     return [...(nearby.length ? nearby : places)].sort(byPopularity).slice(0, 3)
   }, [places, searching, base])
 
+  const kakaoResults = useMemo(() => {
+    if (!kakaoSearch) return []
+    const listed = new Set(panelPlaces.map((place) => place.id))
+    return kakaoSearch.results.filter((place) => !listed.has(place.id)).slice(0, 15)
+  }, [kakaoSearch, panelPlaces])
+  const reviewCountOf = (id: string) => places.find((place) => place.id === id)?.reviewCount ?? 0
+
   const center = useMemo(
     () => (selected ? { lat: selected.lat, lng: selected.lng } : base),
     [selected, base],
@@ -387,7 +406,7 @@ function MapTab({
     <section className="place-map-section">
       <div className="place-map">
         <KakaoMap
-          places={places}
+          places={mapPlaces}
           center={center}
           myLocation={myLocation}
           selectedId={selectedId}
@@ -444,9 +463,11 @@ function MapTab({
                 ×
               </button>
             </div>
+            <div className="place-panel-scroll">
+            {searching && <h3 className="place-panel-sub">후기가 있는 장소</h3>}
             {panelPlaces.length === 0 ? (
               <p className="place-panel-empty">
-                {searching ? "검색어와 맞는 장소가 없어요." : "아직 후기가 달린 장소가 없어요."}
+                {searching ? "후기가 달린 장소 중에는 없어요." : "아직 후기가 달린 장소가 없어요."}
               </p>
             ) : (
               <div className="place-popular-list">
@@ -473,6 +494,40 @@ function MapTab({
                 })}
               </div>
             )}
+
+            {/* 후기가 없어도 카카오맵에 있는 장소는 모두 검색 */}
+            {searching && (
+              <>
+                <h3 className="place-panel-sub">카카오맵 검색 결과</h3>
+                {!kakaoSearch || kakaoSearch.status === "loading" ? (
+                  <p className="place-panel-empty">카카오맵에서 찾는 중…</p>
+                ) : kakaoSearch.status === "error" ? (
+                  <p className="place-panel-empty">카카오맵 검색을 하지 못했어요. 잠시 후 다시 시도해주세요.</p>
+                ) : kakaoResults.length === 0 ? (
+                  <p className="place-panel-empty">카카오맵에서도 찾지 못했어요.</p>
+                ) : (
+                  <div className="place-kakao-list">
+                    {kakaoResults.map((place) => (
+                      <button key={place.id} onClick={() => onPickKakao(place)}>
+                        <span className={`place-kakao-thumb place-fallback-${place.category}`} aria-hidden="true">
+                          <CategoryIcon category={place.category} size={16} />
+                        </span>
+                        <span className="place-popular-copy">
+                          <strong>{place.name}</strong>
+                          <small>
+                            {place.category}
+                            {distanceOf(place) && ` · ${distanceOf(place)}`}
+                          </small>
+                          <small className="place-kakao-address">{place.address}</small>
+                        </span>
+                        {reviewCountOf(place.id) > 0 && <b>후기 {reviewCountOf(place.id)}</b>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            </div>
           </aside>
         )}
 
@@ -491,15 +546,21 @@ function MapTab({
                 </p>
               </div>
               <div className="place-selected-actions">
-                <PlaceSaveButton placeId={selected.id} saved={savedPlaceIds.has(selected.id)} onDone={onRefresh} />
+                <PlaceSaveButton place={selected} saved={savedPlaceIds.has(selected.id)} onDone={onRefresh} />
                 <button className="place-panel-close" onClick={() => onSelect(null)} aria-label="닫기">
                   ×
                 </button>
               </div>
             </div>
             <div className="place-selected-stats">
-              <strong>★ {selected.rating.toFixed(1)}</strong>
-              <span>후기 {selected.reviewCount}개</span>
+              {selected.reviewCount > 0 ? (
+                <>
+                  <strong>★ {selected.rating.toFixed(1)}</strong>
+                  <span>후기 {selected.reviewCount}개</span>
+                </>
+              ) : (
+                <span>아직 후기가 없어요</span>
+              )}
               {selected.kakaoUrl && (
                 <a href={selected.kakaoUrl} target="_blank" rel="noreferrer">
                   카카오맵에서 보기
@@ -507,6 +568,13 @@ function MapTab({
               )}
             </div>
             <div className="place-selected-reviews">
+              {selected.reviewCount === 0 && (
+                <p className="place-selected-empty">
+                  해방이들이 아직 다녀오지 않은 곳이에요.
+                  <br />
+                  다녀왔다면 첫 후기를 남겨주세요.
+                </p>
+              )}
               {selected.reviews.map((review) => (
                 <button className="place-mini-review" key={review.id} onClick={() => onOpenReview(review)}>
                   <PlaceAvatar tone={review.authorTone} size="small" />
@@ -676,7 +744,7 @@ function ReviewModal({
           <p className="place-modal-body">{review.body}</p>
           <div className="place-modal-actions">
             <PlaceLikeButton review={review} onDone={onRefresh} />
-            <PlaceSaveButton placeId={review.place.id} saved={saved} onDone={onRefresh} withLabel />
+            <PlaceSaveButton place={review.place} saved={saved} onDone={onRefresh} withLabel />
             <button onClick={onShowOnMap}>
               <Icon name="map" size={16} /> 지도에서 보기
             </button>
@@ -709,8 +777,9 @@ export default function Places({
   const promptLogin = usePromptLogin()
   const savedPlaceIds = useMemo(() => new Set(savedIdList), [savedIdList])
   // 홈의 인기 장소·저장한 장소를 눌러 들어오면 그 장소를, 내가 쓴 장소 후기면 그 후기를 바로 열어 둠
-  const entry = useLocation().state as { placeId?: string; reviewId?: number } | null
-  const initialPlaceId = entry?.placeId ?? null
+  // place: 후기가 없을 수도 있는 장소(저장 목록 등)는 장소 정보를 같이 받아서 지도에 띄움
+  const entry = useLocation().state as { placeId?: string; reviewId?: number; place?: PlaceInfo } | null
+  const initialPlaceId = entry?.place?.id ?? entry?.placeId ?? null
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get("tab") === "feed" ? "feed" : "map"
   const [query, setQuery] = useState("")
@@ -745,6 +814,45 @@ export default function Places({
   }, [reviews, matched])
   const openReview = reviews.find((review) => review.id === openId) ?? null
 
+  // 검색으로 고른 장소. 후기가 있으면 그 묶음을, 없으면 후기 0개짜리로
+  const [externalPlace, setExternalPlace] = useState<PlaceInfo | null>(entry?.place ?? null)
+  const extraPlace = useMemo<PlaceSummary | null>(() => {
+    if (!externalPlace) return null
+    return (
+      summarizePlaces(reviews).find((place) => place.id === externalPlace.id) ?? {
+        ...externalPlace,
+        reviews: [],
+        reviewCount: 0,
+        rating: 0,
+        hot: false,
+      }
+    )
+  }, [externalPlace, reviews])
+
+  // 지도 탭에서 검색하면 카카오맵 장소도 같이 찾음 (입력이 멈추고 0.4초 뒤)
+  const [kakaoSearch, setKakaoSearch] = useState<KakaoSearch | null>(null)
+  const nearRef = useRef(myLocation)
+  useEffect(() => {
+    nearRef.current = myLocation
+  })
+  const trimmed = query.trim()
+  useEffect(() => {
+    if (tab !== "map" || !trimmed || !hasKakaoKey) return
+    const timer = window.setTimeout(() => {
+      setKakaoSearch({ query: trimmed, status: "loading", results: [] })
+      searchKakaoPlaces(trimmed, nearRef.current)
+        .then((results) => setKakaoSearch((cur) => (cur?.query === trimmed ? { query: trimmed, status: "done", results } : cur)))
+        .catch(() => setKakaoSearch((cur) => (cur?.query === trimmed ? { query: trimmed, status: "error", results: [] } : cur)))
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [tab, trimmed])
+  const currentKakao = kakaoSearch?.query === trimmed ? kakaoSearch : null
+
+  function pickKakao(place: PlaceInfo) {
+    setExternalPlace(place)
+    setSelectedId(place.id)
+  }
+
   function setTab(next: Tab) {
     setParams(next === "feed" ? { tab: "feed" } : {}, { replace: true })
   }
@@ -762,7 +870,9 @@ export default function Places({
     navigate("/places/write", { state: { place: { id, name, address, category, lat, lng, kakaoUrl } } })
   }
   function searchEnter() {
-    if (tab === "map" && places[0]) setSelectedId(places[0].id)
+    if (tab !== "map") return
+    if (places[0]) setSelectedId(places[0].id)
+    else if (currentKakao?.results[0]) pickKakao(currentKakao.results[0])
   }
 
   return (
@@ -797,6 +907,9 @@ export default function Places({
             onWriteAt={writeAt}
             savedPlaceIds={savedPlaceIds}
             onRefresh={refresh}
+            extraPlace={extraPlace}
+            kakaoSearch={currentKakao}
+            onPickKakao={pickKakao}
           />
         ) : (
           <FeedTab

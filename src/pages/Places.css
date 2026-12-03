@@ -243,3 +243,16 @@
   .place-list-thumb { width: 48px; height: 48px; }
 }
 .feed-result-count.list-empty { margin: 24px 0; font-size: 12px; text-align: center; }
+
+/* ---------- 지도 검색: 후기 있는 장소 + 카카오맵 검색 결과 ---------- */
+.place-panel-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.place-panel-scroll .place-popular-list { overflow: visible; }
+.place-panel-sub { margin: 4px 0 8px; color: #8f8387; font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
+.place-panel-sub:not(:first-child) { margin-top: 18px; }
+.place-kakao-list { display: grid; gap: 2px; }
+.place-kakao-list > button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 9px 8px; border: 0; border-radius: 12px; color: inherit; background: none; text-align: left; transition: .18s ease; }
+.place-kakao-list > button:hover { background: #fff5f8; }
+.place-kakao-list > button > b { color: #ff1fa8; font-size: 10px; }
+.place-kakao-thumb { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; color: #fff; }
+.place-popular-copy small.place-kakao-address { overflow: hidden; color: #b0a5a9; text-overflow: ellipsis; white-space: nowrap; }
+.place-selected-empty { margin: 18px 0; color: #9b8f93; font-size: 12px; line-height: 1.7; text-align: center; }
