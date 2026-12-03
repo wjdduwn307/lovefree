@@ -182,6 +182,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid #f1dfe4; border-radius: 18px; background: rgba(255,255,255,.72); box-shadow: 0 16px 40px rgba(91,57,66,.08);
 }
 .hero-b-proof .mini-heart { flex: 0 0 auto; margin: 0; }
+.count-up { font-variant-numeric: tabular-nums; }
 .hero-b-proof strong { font-size: 14px; }.hero-b-proof p { margin: 3px 0 0; color: #95878c; font-size: 10px; }
 .floating-note { position: absolute !important; padding: 18px 20px; border: 1px solid rgba(255,255,255,.8); border-radius: 18px; background: rgba(255,255,255,.78); box-shadow: 0 16px 40px rgba(91,57,66,.09); backdrop-filter: blur(12px); text-align: left; }
 .floating-note p { margin: 0 0 8px; color: #6f555d; font-size: 12px; line-height: 1.7; }

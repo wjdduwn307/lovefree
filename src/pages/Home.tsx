@@ -655,6 +655,42 @@ function HomePlaces({
   )
 }
 
+// 화면에 보일 때마다 0부터 value까지 숫자가 올라감 (캐러셀에서 이 슬라이드로 넘어올 때도 다시 재생)
+function CountUp({ value, duration = 1200 }: { value: number; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [shown, setShown] = useState(0)
+  // 움직임 줄이기를 켠 사용자에게는 애니메이션 없이 바로 숫자를 보여줌
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || still) return
+    let frame = 0
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame)
+      if (!entry.isIntersecting) return
+      const start = performance.now()
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / duration)
+        setShown(Math.round(value * (1 - Math.pow(1 - t, 3))))
+        if (t < 1) frame = requestAnimationFrame(step)
+      }
+      frame = requestAnimationFrame(step)
+    }, { threshold: 0.6 })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [value, duration, still])
+
+  return (
+    <span ref={ref} className="count-up">
+      {(still ? value : shown).toLocaleString()}
+    </span>
+  )
+}
+
 export default function Home({
   posts,
   placeReviews = [],
@@ -669,6 +705,8 @@ export default function Home({
   onSelectPost?: (post: { id: number }) => void
 }) {
   const resolvedPosts = posts.filter((post) => post.resolution).slice(0, 3)
+  // 사이트에서 오간 마음 = 고민글 + 댓글 + 공감 (서버 분리 때 /api/stats로 옮길 예정)
+  const heartCount = posts.reduce((sum, post) => sum + 1 + post.comments + post.likes, 0)
 
   return (
     <div className="candidate-page page-b page-b-white">
@@ -701,7 +739,9 @@ export default function Home({
               <Icon name="heart" size={22} />
             </span>
             <div>
-              <strong>1,204개의 마음</strong>
+              <strong>
+                <CountUp value={heartCount} />개의 마음
+              </strong>
               <p>오늘도 따뜻한 답을 만났어요</p>
             </div>
           </div>
