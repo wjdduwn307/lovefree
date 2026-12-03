@@ -117,14 +117,15 @@ export function updateGroupSign(g) {
 }
 export function populate(role) {
   clearNPCs();
-  WAIT_TABLES.forEach((tid, i) => {
+  // 로그인(실제 대화) 중이면 1:1 자리(칸막이석·2인석)는 실제 사람만 — NPC를 앉히지 않음
+  if (!G.live) WAIT_TABLES.forEach((tid, i) => {
     const t = TABLES[tid];
     const data = role === 'listen' ? talkerData(i) : { type: 'listener', ...LISTENERS[i] };
     const ch = makeMember(data, role === 'listen' ? 'THOUGHT' : '🙋 들어줄게요');
     seatChar(ch, t.seats[0]); t.seats[0].occ = 'npc'; t.seats[1].occ = 'target';
     npcs.push({ ch, table: t, seat: t.seats[1], state: 'waiting', data });
   });
-  PAIR_TABLES.forEach((tid, i) => {
+  if (!G.live) PAIR_TABLES.forEach((tid, i) => {
     const t = TABLES[tid], L = PAIR_LISTENERS[i];
     const a = makeMember({ type: 'talker' }); seatChar(a, t.seats[0]);
     const b = makeMember({ type: 'listener', ...L }); seatChar(b, t.seats[1]);

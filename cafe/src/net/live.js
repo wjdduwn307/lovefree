@@ -19,7 +19,7 @@ export const isLiveSeat = s => Boolean(net) && !s.table.f2 && LIVE_KINDS.include
 let accessToken = null;
 export async function initLive() {
   if (!supabase || !isSignedIn()) return;
-  net = createCafeNet(supabase);
+  net = createCafeNet(supabase); G.live = true;            // npcs.js가 1:1 자리에 NPC를 앉히지 않게
   const { data } = await supabase.auth.getSession();
   accessToken = data.session?.access_token ?? null;
   supabase.auth.onAuthStateChange((_e, session) => { accessToken = session?.access_token ?? null; });
