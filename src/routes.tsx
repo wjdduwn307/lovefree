@@ -314,16 +314,31 @@ function RouteLoading() {
   )
 }
 
+// 불러오기에 실패했을 때: 불러오는 중 화면과 같은 모양
 function RouteError() {
   return (
-    <div className="route-status">
-      <p>이야기를 불러오지 못했어요.</p>
-      <button
-        className="primary-button small"
-        onClick={() => window.location.reload()}
-      >
-        다시 시도
-      </button>
+    <div className="route-loading route-error" role="alert">
+      <span className="brand-mark">
+        <Icon name="heart" size={26} />
+      </span>
+      <div className="route-error-text">
+        <strong>이야기를 불러오지 못했어요</strong>
+        <p>인터넷 연결을 확인하고 다시 시도해 주세요.</p>
+      </div>
+      <div className="route-error-actions">
+        <button
+          className="route-error-home"
+          onClick={() => window.location.assign("/")}
+        >
+          홈으로
+        </button>
+        <button
+          className="primary-button small"
+          onClick={() => window.location.reload()}
+        >
+          다시 시도
+        </button>
+      </div>
     </div>
   )
 }
