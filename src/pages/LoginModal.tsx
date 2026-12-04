@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { GOOGLE_CLIENT_ID, renderGoogleButton } from '../lib/googleSignIn'
 import { supabase } from '../lib/supabase'
 import TermsSheet, { type TermsKind } from './Terms'
 
@@ -19,6 +20,39 @@ function KakaoLogo({ color = '#000' }: { color?: string }) {
       <path fill={color} d="M9 1.5C4.58 1.5 1 4.3 1 7.75c0 2.2 1.47 4.14 3.7 5.25l-.94 3.45c-.08.3.26.55.52.38l4.12-2.72c.2.02.4.03.6.03 4.42 0 8-2.8 8-6.25S13.42 1.5 9 1.5Z" />
     </svg>
   )
+}
+
+// 구글이 직접 그려 주는 로그인 버튼. 구글 화면에 supabase.co 대신 우리 사이트 주소가 보여요
+function GoogleSignInButton({
+  onSuccess,
+  onError,
+  fallback,
+}: {
+  onSuccess: () => void
+  onError: () => void
+  fallback: ReactNode
+}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(!GOOGLE_CLIENT_ID)
+  // 콜백이 바뀌어도 버튼을 다시 그리지 않도록 최신 값만 기억
+  const handlers = useRef({ onSuccess, onError })
+  useEffect(() => {
+    handlers.current = { onSuccess, onError }
+  })
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !GOOGLE_CLIENT_ID) return
+    renderGoogleButton(container, {
+      width: container.clientWidth || 272,
+      onSuccess: () => handlers.current.onSuccess(),
+      onError: () => handlers.current.onError(),
+    }).catch(() => setFailed(true))
+  }, [])
+
+  if (failed) return <>{fallback}</>
+  // 구글 버튼은 높이 44px로 그려져요. 그려지기 전에도 자리를 잡아 둬서 화면이 덜컹이지 않게
+  return <div ref={containerRef} className="flex min-h-[44px] w-full justify-center" />
 }
 
 // 카카오 이메일 동의항목을 쓸 수 있게 되면 true로 바꾸면 버튼이 다시 켜져요
@@ -286,14 +320,21 @@ export default function LoginModal({
         </div>
 
         <div className="flex flex-col gap-2">
-          <button
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white p-2.5 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
-            onClick={() => loginWith('google')}
-            disabled={loading !== null}
-          >
-            <GoogleLogo />
-            {loading === 'google' ? '구글로 이동 중…' : 'Google로 계속하기'}
-          </button>
+          <GoogleSignInButton
+            onSuccess={onClose}
+            onError={() => setError('구글 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')}
+            fallback={
+              // 구글 버튼을 못 불러오면(클라이언트 ID 미설정 등) 예전처럼 Supabase를 거쳐 로그인
+              <button
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white p-2.5 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+                onClick={() => loginWith('google')}
+                disabled={loading !== null}
+              >
+                <GoogleLogo />
+                {loading === 'google' ? '구글로 이동 중…' : 'Google로 계속하기'}
+              </button>
+            }
+          />
           {KAKAO_ENABLED ? (
             // 카카오 디자인 가이드: 배경 #FEE500, 검정 말풍선 심볼, 글자 85% 검정
             <button
