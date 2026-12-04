@@ -1,3 +1,4 @@
+import { api, signedIn } from "../lib/api"
 import { supabase } from "../lib/supabase"
 import { relativeTime } from "./feedPosts"
 
@@ -40,71 +41,19 @@ export type PlaceSummary = PlaceInfo & {
   hot: boolean
 }
 
-type PlaceReviewRow = {
-  id: number
-  place_id: string
-  place_name: string
-  place_address: string
-  place_category: string
-  lat: number
-  lng: number
-  kakao_url: string | null
-  rating: number
-  body: string
-  image_path: string | null
-  created_at: string
-  is_mine: boolean
-  is_admin_author: boolean
-  author_tone: number
-  likes: number
-  is_liked: boolean
-}
+// 서버가 돌려주는 후기 모양 (사진 주소 imageUrl까지 채워서 옴)
+type ApiPlaceReview = Omit<PlaceReview, "time">
 
+// 후기 사진은 브라우저가 Supabase Storage에 직접 올리고, 저장 경로만 서버로 보냄
 const BUCKET = "place-images"
 
-const toCategory = (value: string): PlaceCategory =>
-  (PLACE_CATEGORIES as readonly string[]).includes(value)
-    ? (value as PlaceCategory)
-    : "기타"
-
-function imageUrl(path: string | null) {
-  if (!path) return null
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
-}
-
-function toReview(row: PlaceReviewRow): PlaceReview {
-  return {
-    id: row.id,
-    place: {
-      id: row.place_id,
-      name: row.place_name,
-      address: row.place_address,
-      category: toCategory(row.place_category),
-      lat: row.lat,
-      lng: row.lng,
-      kakaoUrl: row.kakao_url,
-    },
-    rating: row.rating,
-    body: row.body,
-    imageUrl: imageUrl(row.image_path),
-    imagePath: row.image_path,
-    createdAt: row.created_at,
-    time: relativeTime(row.created_at),
-    isMine: row.is_mine,
-    isAdminAuthor: row.is_admin_author,
-    authorTone: row.author_tone,
-    likes: row.likes,
-    isLiked: row.is_liked,
-  }
+function toReview(row: ApiPlaceReview): PlaceReview {
+  return { ...row, time: relativeTime(row.createdAt) }
 }
 
 export async function fetchPlaceReviews() {
-  const { data, error } = await supabase
-    .from("place_reviews_public")
-    .select("*")
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  return (data as PlaceReviewRow[]).map(toReview)
+  const { data } = await api.get<{ reviews: ApiPlaceReview[] }>("/api/places/reviews")
+  return data.reviews.map(toReview)
 }
 
 // 후기 3개 이상이거나, 2개 이상이면서 평균 별점 4.5 이상이면 인기 장소(핫핑크)
@@ -194,126 +143,62 @@ export type PlaceReviewInput = {
   image: File | null
 }
 
-// 카카오에서 고른 장소를 places에 등록 (이미 있으면 그대로 둠)
-async function ensurePlace(place: PlaceInfo) {
-  const { error } = await supabase.from("places").upsert(
-    {
-      id: place.id,
-      name: place.name,
-      address: place.address,
-      category: place.category,
-      lat: place.lat,
-      lng: place.lng,
-      kakao_url: place.kakaoUrl,
-    },
-    { onConflict: "id", ignoreDuplicates: true },
-  )
-  if (error) throw error
-}
-
+// 처음 후기가 달리는 장소면 서버가 장소부터 저장함
 export async function createPlaceReview(input: PlaceReviewInput) {
-  // 처음 후기가 달리는 장소면 장소부터 저장
-  await ensurePlace(input.place)
-
   const imagePath = input.image ? await uploadImage(input.image) : null
-  const { error } = await supabase.from("place_reviews").insert({
-    place_id: input.place.id,
-    rating: input.rating,
-    body: input.body,
-    image_path: imagePath,
-  })
-  if (error) {
+  try {
+    await api.post("/api/places/reviews", {
+      place: input.place,
+      rating: input.rating,
+      body: input.body,
+      imagePath,
+    })
+  } catch (error) {
+    // 후기 저장에 실패하면 올려 둔 사진도 지움
     if (imagePath) await supabase.storage.from(BUCKET).remove([imagePath])
     throw error
   }
 }
 
+// 붙어 있던 사진은 서버가 함께 지움
 export async function deletePlaceReview(review: PlaceReview) {
-  const { error } = await supabase.from("place_reviews").delete().eq("id", review.id)
-  if (error) throw error
-  if (review.imagePath) await supabase.storage.from(BUCKET).remove([review.imagePath])
+  await api.delete(`/api/places/reviews/${review.id}`)
 }
 
 export async function likePlaceReview(reviewId: number) {
-  const { error } = await supabase
-    .from("place_review_likes")
-    .insert({ review_id: reviewId })
-  if (error && error.code !== "23505") throw error
+  await api.post(`/api/places/reviews/${reviewId}/like`)
 }
 
 export async function unlikePlaceReview(reviewId: number) {
-  const { error } = await supabase
-    .from("place_review_likes")
-    .delete()
-    .eq("review_id", reviewId)
-  if (error) throw error
+  await api.delete(`/api/places/reviews/${reviewId}/like`)
 }
 
-// ---------- 장소 저장 (supabase/008_saved_places.sql) ----------
+// ---------- 장소 저장 ----------
 
 export type SavedPlace = PlaceInfo & { savedAt: string }
 
-type SavedPlaceRow = {
-  created_at: string
-  places: {
-    id: string
-    name: string
-    address: string
-    category: string
-    lat: number
-    lng: number
-    kakao_url: string | null
-  } | null
-}
-
-// 로그인하지 않았거나 008을 아직 실행하지 않았으면 빈 목록
+// 로그인하지 않았거나 불러오지 못하면 빈 목록
 export async function fetchSavedPlaces(): Promise<SavedPlace[]> {
-  const { data: auth } = await supabase.auth.getSession()
-  if (!auth.session) return []
-  const { data, error } = await supabase
-    .from("saved_places")
-    .select("created_at, places(id, name, address, category, lat, lng, kakao_url)")
-    .order("created_at", { ascending: false })
-  if (error) return []
-  return (data as unknown as SavedPlaceRow[]).flatMap((row) =>
-    row.places
-      ? [
-          {
-            id: row.places.id,
-            name: row.places.name,
-            address: row.places.address,
-            category: toCategory(row.places.category),
-            lat: row.places.lat,
-            lng: row.places.lng,
-            kakaoUrl: row.places.kakao_url,
-            savedAt: row.created_at,
-          },
-        ]
-      : [],
-  )
+  if (!(await signedIn())) return []
+  try {
+    const { data } = await api.get<{ places: SavedPlace[] }>("/api/places/saved")
+    return data.places
+  } catch {
+    return []
+  }
 }
 
-// 후기가 없는 장소(카카오 검색 결과)도 저장할 수 있게 장소부터 등록
+// 후기가 없는 장소(카카오 검색 결과)도 저장할 수 있게 서버가 장소부터 등록
 export async function savePlace(place: PlaceInfo) {
-  await ensurePlace(place)
-  const { error } = await supabase.from("saved_places").insert({ place_id: place.id })
-  // 이미 저장한 장소면 그대로 둠
-  if (error && error.code !== "23505") throw error
+  await api.post("/api/places/saved", { place })
 }
 
 export async function unsavePlace(placeId: string) {
-  const { error } = await supabase.from("saved_places").delete().eq("place_id", placeId)
-  if (error) throw error
+  await api.delete(`/api/places/saved/${encodeURIComponent(placeId)}`)
 }
 
 export async function fetchMyPlaceReviews() {
-  const { data: auth } = await supabase.auth.getSession()
-  if (!auth.session) return []
-  const { data, error } = await supabase
-    .from("place_reviews_public")
-    .select("*")
-    .eq("is_mine", true)
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  return (data as PlaceReviewRow[]).map(toReview)
+  if (!(await signedIn())) return []
+  const { data } = await api.get<{ reviews: ApiPlaceReview[] }>("/api/places/reviews/mine")
+  return data.reviews.map(toReview)
 }
