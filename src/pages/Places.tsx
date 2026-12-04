@@ -373,6 +373,12 @@ function MapTab({
 }) {
   const [showPopular, setShowPopular] = useState(true)
   const [shakeKey, setShakeKey] = useState(0)
+  // 검색어를 입력하면 닫아 둔 결과 패널을 다시 열어서 바로 보이게
+  const [lastQuery, setLastQuery] = useState(query)
+  if (query !== lastQuery) {
+    setLastQuery(query)
+    if (query.trim()) setShowPopular(true)
+  }
   const mapPlaces = useMemo(
     () => (extraPlace && !places.some((place) => place.id === extraPlace.id) ? [...places, extraPlace] : places),
     [places, extraPlace],
@@ -871,6 +877,11 @@ export default function Places({
     const { id, name, address, category, lat, lng, kakaoUrl } = place
     navigate("/places/write", { state: { place: { id, name, address, category, lat, lng, kakaoUrl } } })
   }
+  // 지도에서 장소를 열어 둔 채 입력해도 검색 결과가 보이게 장소 패널은 닫음
+  function changeQuery(next: string) {
+    setQuery(next)
+    if (tab === "map" && next.trim()) setSelectedId(null)
+  }
   function searchEnter() {
     if (tab !== "map") return
     if (places[0]) setSelectedId(places[0].id)
@@ -890,7 +901,7 @@ export default function Places({
               장소 후기
             </button>
           </nav>
-          <PlaceSearch value={query} onChange={setQuery} onEnter={searchEnter} />
+          <PlaceSearch value={query} onChange={changeQuery} onEnter={searchEnter} />
         </div>
 
         {tab === "map" ? (

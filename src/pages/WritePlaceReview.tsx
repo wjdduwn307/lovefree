@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { createPlaceReview, type LatLng, type PlaceInfo } from "../data/places"
 import { getMyLocation, hasKakaoKey, searchKakaoPlaces } from "../lib/kakao"
@@ -17,8 +17,12 @@ export default function WritePlaceReview({ onNavigate }: { onNavigate: (page: Pa
   const preset = (useLocation().state as { place?: PlaceInfo } | null)?.place ?? null
   const [place, setPlace] = useState<PlaceInfo | null>(preset)
   const [keyword, setKeyword] = useState("")
-  const [results, setResults] = useState<PlaceInfo[] | null>(null)
-  const [searching, setSearching] = useState(false)
+  // 어떤 검색어로 찾은 결과인지 같이 기억 (입력이 바뀌면 이전 결과는 안 보임)
+  const [found, setFound] = useState<{
+    query: string
+    status: "loading" | "done" | "error"
+    results: PlaceInfo[]
+  } | null>(null)
   const [near, setNear] = useState<LatLng | null>(null)
   const [rating, setRating] = useState(0)
   const [body, setBody] = useState("")
@@ -39,19 +43,32 @@ export default function WritePlaceReview({ onNavigate }: { onNavigate: (page: Pa
   const canPublish =
     Boolean(place) && rating > 0 && body.trim().length >= MIN_BODY && !submitting
 
-  async function search() {
-    const word = keyword.trim()
-    if (!word || searching) return
-    setSearching(true)
-    try {
-      setResults(await searchKakaoPlaces(word, near))
-    } catch {
-      setResults([])
-      window.alert("장소를 검색하지 못했어요. 잠시 후 다시 시도해주세요.")
-    } finally {
-      setSearching(false)
-    }
+  const nearRef = useRef(near)
+  useEffect(() => {
+    nearRef.current = near
+  })
+  const word = keyword.trim()
+
+  function search(query: string) {
+    setFound({ query, status: "loading", results: [] })
+    searchKakaoPlaces(query, nearRef.current)
+      .then((results) =>
+        setFound((cur) => (cur?.query === query ? { query, status: "done", results } : cur)),
+      )
+      .catch(() =>
+        setFound((cur) => (cur?.query === query ? { query, status: "error", results: [] } : cur)),
+      )
   }
+
+  // Enter를 안 쳐도 입력이 멈추고 0.4초 뒤에 검색
+  useEffect(() => {
+    if (!word || !hasKakaoKey) return
+    const timer = window.setTimeout(() => search(word), 400)
+    return () => window.clearTimeout(timer)
+  }, [word])
+
+  const current = found?.query === word ? found : null
+  const searching = Boolean(word) && (!current || current.status === "loading")
 
   function pickImage(file: File | undefined) {
     if (!file) return
@@ -114,29 +131,34 @@ export default function WritePlaceReview({ onNavigate }: { onNavigate: (page: Pa
                 <div className="place-picker">
                   <input
                     id="place-keyword"
-                    placeholder={hasKakaoKey ? "장소 이름이나 주소로 검색 후 Enter" : "카카오 지도 키가 필요해요"}
+                    placeholder={hasKakaoKey ? "장소 이름이나 주소로 검색" : "카카오 지도 키가 필요해요"}
                     disabled={!hasKakaoKey}
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return
+                      // Enter를 누르면 기다리지 않고 바로 검색
                       event.preventDefault()
-                      search()
+                      if (word && current?.status !== "done") search(word)
                     }}
                   />
                   {searching && <p className="place-picker-note">검색 중이에요…</p>}
-                  {!searching && results?.length === 0 && (
+                  {current?.status === "error" && (
+                    <p className="place-picker-note">장소를 검색하지 못했어요. 잠시 후 다시 시도해주세요.</p>
+                  )}
+                  {current?.status === "done" && current.results.length === 0 && (
                     <p className="place-picker-note">검색 결과가 없어요. 다른 이름으로 찾아보세요.</p>
                   )}
-                  {!searching && results && results.length > 0 && (
+                  {current?.status === "done" && current.results.length > 0 && (
                     <div className="place-picker-results">
-                      {results.map((item) => (
+                      {current.results.map((item) => (
                         <button
                           type="button"
                           key={item.id}
                           onClick={() => {
                             setPlace(item)
-                            setResults(null)
+                            setKeyword("")
+                            setFound(null)
                           }}
                         >
                           <span className="place-picker-icon">
