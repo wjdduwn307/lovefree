@@ -24,6 +24,7 @@ import {
   searchKakaoPlaces,
   type LocationFailure,
 } from "../lib/kakao"
+import { useConfirm } from "../lib/confirm"
 import { usePromptLogin } from "../lib/loginPrompt"
 import { useToast } from "../lib/toast"
 import type { Page } from "../types"
@@ -695,6 +696,7 @@ function ReviewModal({
   onRefresh: () => Promise<unknown>
 }) {
   const [busy, setBusy] = useState(false)
+  const confirm = useConfirm()
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => event.key === "Escape" && onClose()
     window.addEventListener("keydown", onKey)
@@ -702,7 +704,7 @@ function ReviewModal({
   }, [onClose])
 
   async function remove() {
-    if (!window.confirm("이 장소 후기를 삭제할까요?")) return
+    if (!(await confirm({ title: "이 장소 후기를 삭제할까요?", confirmLabel: "삭제" }))) return
     setBusy(true)
     try {
       await deletePlaceReview(review)

@@ -31,10 +31,12 @@ import {
   fetchSavedPlaces,
 } from "./data/places"
 import { fetchInquiries } from "./data/inquiries"
+import { ConfirmContext, type ConfirmOptions } from "./lib/confirm"
 import { LoginPromptContext, usePromptLogin } from "./lib/loginPrompt"
 import { ToastContext } from "./lib/toast"
 import { supabase } from "./lib/supabase"
 import Admin from "./pages/Admin"
+import ConfirmDialog from "./pages/ConfirmDialog"
 import Detail from "./pages/Detail"
 import DetailwithReview from "./pages/DetailwithReview"
 import Feed from "./pages/Feed"
@@ -191,6 +193,26 @@ function RootLayout() {
   )
   const toastTimer = useRef<number | undefined>(undefined)
 
+  // 사이트 확인 창 (useConfirm으로 어느 페이지에서나 띄움)
+  const [confirmRequest, setConfirmRequest] = useState<
+    (ConfirmOptions & { resolve: (ok: boolean) => void }) | null
+  >(null)
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) =>
+        setConfirmRequest({ ...options, resolve }),
+      ),
+    [],
+  )
+  const answerConfirm = useCallback(
+    (ok: boolean) => {
+      confirmRequest?.resolve(ok)
+      setConfirmRequest(null)
+    },
+    [confirmRequest],
+  )
+  const cancelConfirm = useCallback(() => answerConfirm(false), [answerConfirm])
+
   // 로그아웃하면 화면 가운데에 잠깐 안내를 띄움 (관리자 화면처럼 페이지가 바뀌어도 유지)
   const [logoutNotice, setLogoutNotice] = useState(0)
   // 비밀번호 재설정 메일의 링크로 들어오면 새 비밀번호 창을 띄움
@@ -224,6 +246,7 @@ function RootLayout() {
   return (
     <LoginPromptContext value={(notice, next) => setLoginPrompt({ notice, next })}>
       <ToastContext value={showToast}>
+      <ConfirmContext value={confirm}>
         <Outlet />
         <ScrollRestoration />
         {loginPrompt && (
@@ -258,6 +281,16 @@ function RootLayout() {
             </div>
           </div>
         )}
+        {confirmRequest && (
+          <ConfirmDialog
+            title={confirmRequest.title}
+            message={confirmRequest.message}
+            confirmLabel={confirmRequest.confirmLabel}
+            onCancel={cancelConfirm}
+            onConfirm={() => answerConfirm(true)}
+          />
+        )}
+      </ConfirmContext>
       </ToastContext>
     </LoginPromptContext>
   )

@@ -12,6 +12,8 @@ import {
   MAX_YEARS,
   parseRelationship,
 } from "../lib/relationship"
+import { supabase } from "../lib/supabase"
+import { useConfirm } from "../lib/confirm"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
 import type { Page } from "../types"
@@ -81,6 +83,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   )
   const [saved, setSaved] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
+  const confirm = useConfirm()
 
   async function handleSave(event: FormEvent) {
     event.preventDefault()
@@ -204,6 +207,24 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
                   <b>관리자 페이지</b>
                 </span>
                 <Icon name="arrow" size={18} />
+              </button>
+            )}
+            {session && (
+              // 로그아웃하면 전체 화면에 "로그아웃 되었습니다" 안내가 뜨고 홈으로 이동
+              <button
+                className="profile-logout"
+                type="button"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "로그아웃할까요?",
+                    confirmLabel: "로그아웃",
+                  })
+                  if (!ok) return
+                  await supabase.auth.signOut()
+                  onNavigate("home")
+                }}
+              >
+                로그아웃
               </button>
             )}
           </div>
@@ -367,6 +388,7 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
         </div>
       )}
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} />}
+
       <MobileNav active="profile" onNavigate={onNavigate} />
     </div>
   )

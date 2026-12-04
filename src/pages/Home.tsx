@@ -13,6 +13,7 @@ import { displayRelationship } from "../lib/relationship"
 import { supabase } from "../lib/supabase"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
+import { useConfirm } from "../lib/confirm"
 import { usePromptLogin } from "../lib/loginPrompt"
 import LoginModal from "./LoginModal"
 import TermsSheet, { type TermsKind } from "./Terms"
@@ -133,6 +134,7 @@ export function Header({
 }) {
   const session = useSession()
   const [showLogin, setShowLogin] = useState(false)
+  const confirm = useConfirm()
   const [searchOpen, setSearchOpen] = useState(false)
   const isAdmin = useIsAdmin()
   const enterCafe = useEnterCafe()
@@ -234,7 +236,13 @@ export function Header({
             className="login-button"
             onClick={
               session
-                ? () => supabase.auth.signOut()
+                ? async () => {
+                    const ok = await confirm({
+                      title: "로그아웃할까요?",
+                      confirmLabel: "로그아웃",
+                    })
+                    if (ok) await supabase.auth.signOut()
+                  }
                 : () => setShowLogin(true)
             }
           >
@@ -249,6 +257,7 @@ export function Header({
         </div>
       </header>
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} />}
+
     </>
   )
 }
@@ -409,6 +418,90 @@ function CafeSlide({ onEnter }: { onEnter: () => void }) {
   )
 }
 
+// 고민 글을 쓴 사람이 해결 후기를 남기도록 권하는 슬라이드
+function ReviewSlide({ onNavigate }: { onNavigate?: (page: Page) => void }) {
+  const promptLogin = usePromptLogin()
+  async function writeReview() {
+    if (!(await isSignedIn())) {
+      promptLogin("로그인 후 내 글에 후기를 남길 수 있어요")
+      return
+    }
+    onNavigate?.("myPosts")
+  }
+  return (
+    <section className="hero-review" aria-label="해결 후기 남기기">
+      <div className="soft-shape shape-one" />
+      <div className="hero-review-copy">
+        <span className="eyebrow">HAPPY ENDING</span>
+        <h1>
+          그 고민,{" "}
+          <br />
+          <em>어떻게 됐나요?</em>
+        </h1>
+        <p>
+          고민이 풀렸다면 후기를 남겨주세요.
+          <br className="desktop-only" /> 같은 고민 속 해방이에게 가장 따뜻한
+          답이 돼요.
+        </p>
+        <div className="hero-review-buttons">
+          <button className="primary-button" onClick={writeReview}>
+            내 글에 후기 남기기 <Icon name="arrow" />
+          </button>
+          <button
+            className="hero-review-link"
+            onClick={() => onNavigate?.("reviews")}
+          >
+            다른 후기 구경하기
+          </button>
+        </div>
+      </div>
+      <div className="hero-review-visual" aria-hidden="true">
+        <div className="hero-review-card is-before">
+          <div className="hero-review-card-top">
+            <span className="hero-review-tag">연애 중 고민</span>
+            <time>3주 전</time>
+          </div>
+          <strong>연락이 점점 줄어서 서운한데, 말해도 될까요?</strong>
+          <p>
+            요즘 답장이 늦어지고 먼저 연락하는 것도 늘 저예요. 서운하다고
+            말하면 집착처럼 보일까 봐 고민돼요.
+          </p>
+          <div className="hero-review-stats">
+            <span>
+              <Icon name="heart" size={13} /> 공감 48
+            </span>
+            <span>
+              <Icon name="chat" size={13} /> 따뜻한 댓글 12
+            </span>
+          </div>
+        </div>
+        <span className="hero-review-line">
+          <i />
+          <em>이 고민을 나눈 뒤</em>
+          <b />
+        </span>
+        <div className="hero-review-card is-after">
+          <div className="hero-review-card-top">
+            <span className="resolved-badge">
+              <Icon name="sparkle" size={14} /> 해결했어요
+            </span>
+            <time>2주 만에</time>
+          </div>
+          <strong>솔직하게 말했더니 오히려 더 가까워졌어요</strong>
+          <p className="hero-review-body">
+            댓글에서 용기를 얻어 서운했던 마음을 차분히 말해봤어요. 바빠서
+            그랬다며 먼저 미안하다고 하더라고요.
+          </p>
+          <p className="hero-review-tip">
+            <b>한 줄 해결 Tip</b> 서운함은 쌓기 전에, 비난 말고 내 마음으로
+            말하기
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 // 로그인한 사람만 입장. 안 했으면 로그인 창을 띄움 (로그인 후엔 홈으로 돌아옴)
 function useEnterCafe() {
   const promptLogin = usePromptLogin()
@@ -451,7 +544,13 @@ function CafeBanner() {
 }
 
 // 홈 상단 슬라이드: 1) 카페 입장 2) 기존 소개 화면(children)
-function HeroCarousel({ children }: { children: ReactNode }) {
+function HeroCarousel({
+  children,
+  onNavigate,
+}: {
+  children: ReactNode
+  onNavigate?: (page: Page) => void
+}) {
   const enterCafe = useEnterCafe()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -459,6 +558,7 @@ function HeroCarousel({ children }: { children: ReactNode }) {
 
   const slides = [
     <CafeSlide key="cafe" onEnter={enterCafe} />,
+    <ReviewSlide key="review" onNavigate={onNavigate} />,
     <div key="intro" className="hero-slide-intro">
       {children}
     </div>,
@@ -712,7 +812,7 @@ export default function Home({
     <div className="candidate-page page-b page-b-white">
       <Header onNavigate={onNavigate} />
       <main>
-        <HeroCarousel>
+        <HeroCarousel onNavigate={onNavigate}>
         <section className="hero-b">
           <div className="soft-shape shape-one" />
           <div className="soft-shape shape-two" />

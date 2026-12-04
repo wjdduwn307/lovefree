@@ -11,6 +11,7 @@ import {
   type PostComment,
   type Resolution,
 } from "../data/feedPosts"
+import { useConfirm } from "../lib/confirm"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { displayRelationship, relationshipLabel } from "../lib/relationship"
 import type { Page } from "../types"
@@ -42,6 +43,7 @@ export default function Detail({
   const [replyText, setReplyText] = useState("")
   const [busy, setBusy] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
+  const confirm = useConfirm()
 
   async function run(action: () => Promise<unknown>) {
     if (busy) return false
@@ -149,8 +151,8 @@ export default function Detail({
     )
   }
 
-  function removeComment(commentId: number) {
-    if (!window.confirm("댓글을 삭제할까요?")) return
+  async function removeComment(commentId: number) {
+    if (!(await confirm({ title: "댓글을 삭제할까요?", confirmLabel: "삭제" }))) return
     void run(async () => {
       await deleteComment(commentId)
       await revalidator.revalidate()
@@ -158,12 +160,17 @@ export default function Detail({
   }
 
   async function removePost() {
-    if (!window.confirm("글을 삭제할까요? 후기와 댓글도 함께 삭제돼요.")) return
+    const ok = await confirm({
+      title: "글을 삭제할까요?",
+      message: "후기와 댓글도 함께 삭제돼요.",
+      confirmLabel: "삭제",
+    })
+    if (!ok) return
     if (await run(() => deletePost(post.id))) navigate("/feed")
   }
 
   async function removeResolution() {
-    if (!window.confirm("후기를 삭제할까요?")) return
+    if (!(await confirm({ title: "후기를 삭제할까요?", confirmLabel: "삭제" }))) return
     if (await run(() => deleteResolution(post.id))) navigate(`/feed/${post.id}`)
   }
 
@@ -229,9 +236,9 @@ export default function Detail({
 
           {post.isMine && (
             <div className="owner-actions">
-              {!resolution && (
+              {!post.resolution && (
                 <button onClick={() => navigate(`/feed/${post.id}/review`)}>
-                  {post.resolution ? "후기 수정" : "후기 쓰기"}
+                  후기 쓰기
                 </button>
               )}
               <button onClick={() => navigate(`/write/${post.id}`)}>
@@ -244,7 +251,8 @@ export default function Detail({
           )}
         </article>
 
-        {resolution && (
+        {/* 해결된 글은 고민 피드에서 들어와도 아래에 후기가 이어서 보임 */}
+        {post.resolution && (
           <section className="resolution-section">
             <span className="resolution-connector" aria-hidden="true">
               <i />
@@ -255,23 +263,23 @@ export default function Detail({
                 <span className="resolved-badge">
                   <Icon name="sparkle" size={15} /> 해결했어요
                 </span>
-                <time>{resolution.time}</time>
+                <time>{post.resolution.time}</time>
               </div>
               <p className="resolution-label">이 고민을 나눈 뒤</p>
-              <h2>{resolution.title}</h2>
+              <h2>{post.resolution.title}</h2>
               <div className="resolution-body">
-                {resolution.body
+                {post.resolution.body
                   .split("\n")
                   .map((line, index) =>
                     line ? <p key={index}>{line}</p> : <br key={index} />,
                   )}
               </div>
-              {resolution.changed[0] && (
+              {post.resolution.changed[0] && (
                 <div className="resolution-tip">
                   <span className="resolution-tip-label">
                     한 줄 해결 Tip
                   </span>
-                  <p>{resolution.changed[0]}</p>
+                  <p>{post.resolution.changed[0]}</p>
                 </div>
               )}
               {post.isMine && (

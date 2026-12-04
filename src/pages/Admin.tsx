@@ -11,6 +11,7 @@ import {
   setInquiryRead,
   type Inquiry,
 } from "../data/inquiries"
+import { useConfirm } from "../lib/confirm"
 import type { Page } from "../types"
 import { Header, MobileNav } from "./Home"
 
@@ -22,6 +23,7 @@ function failureMessage(error: unknown) {
 
 function TermRow({ item }: { item: AdminTerm }) {
   const revalidator = useRevalidator()
+  const confirm = useConfirm()
   const [label, setLabel] = useState(item.label ?? "")
   const [pin, setPin] = useState(item.pinnedRank ? String(item.pinnedRank) : "")
   const [busy, setBusy] = useState(false)
@@ -39,8 +41,13 @@ function TermRow({ item }: { item: AdminTerm }) {
   }
 
   function remove() {
-    if (!window.confirm(`‘${item.term}’을(를) 순위에서 삭제할까요?`)) return
-    void run(() => hideTerm(item.term))
+    void (async () => {
+      const ok = await confirm({
+        title: `‘${item.term}’을(를) 순위에서 삭제할까요?`,
+        confirmLabel: "삭제",
+      })
+      if (ok) await run(() => hideTerm(item.term))
+    })()
   }
 
   if (item.hidden) {
@@ -120,6 +127,7 @@ function formatDate(iso: string) {
 
 function InquiryCard({ item }: { item: Inquiry }) {
   const revalidator = useRevalidator()
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
 
   async function run(action: () => Promise<void>) {
@@ -135,8 +143,14 @@ function InquiryCard({ item }: { item: Inquiry }) {
   }
 
   function remove() {
-    if (!window.confirm("이 문의를 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return
-    void run(() => deleteInquiry(item.id))
+    void (async () => {
+      const ok = await confirm({
+        title: "이 문의를 삭제할까요?",
+        message: "삭제하면 되돌릴 수 없어요.",
+        confirmLabel: "삭제",
+      })
+      if (ok) await run(() => deleteInquiry(item.id))
+    })()
   }
 
   // 이메일을 남기지 않은 문의는 답장할 수 없음
