@@ -153,5 +153,9 @@ export function populate(role) {
     if (fi % 3 !== 2) ch.userData.drinkIdx = fi % 6;                // 들고 있는 음료는 다른 사람에게도 보여요
     npcs.push({ ch, seat, state: 'busy', data, free: true }); fi++;
   }
+  // 2층 창가 1인석: 혼자 쉬고 있는 해방이 한 명 (늘 있음 · 대화하지 않음 · 그 의자엔 못 앉음)
+  const rs = TABLES.w0.seats[4], rch = makeCharacter('#cdbfff', '#4a3a2a');
+  decorate(rch, { anon: true, bubble: '☕ 휴식 중' }); seatChar(rch, rs); rs.occ = 'npc'; rch.userData.drinkIdx = 0;
+  npcs.push({ ch: rch, seat: rs, state: 'busy', data: { type: 'talker' } });
 }
 
