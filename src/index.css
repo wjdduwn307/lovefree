@@ -296,6 +296,17 @@ button.b-place-item:hover strong { color: var(--pink); }
 .hero-carousel-dots.on-dark button { background: rgba(255,255,255,.55); }
 .hero-carousel-dots.on-dark button.active { background: #fff; }
 .hero-carousel-dots button:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+/* 이전/다음 화살표: 평소엔 숨어 있다가 슬라이드에 마우스를 올리면 나타남 */
+.hero-carousel-arrow { position: absolute; top: 50%; z-index: 5; display: grid; width: 48px; height: 48px; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; color: #6f6368; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(58,39,46,.1); opacity: 0; cursor: pointer; transition: opacity .25s ease, transform .25s ease, background .2s ease, color .2s ease; }
+.hero-carousel-arrow.is-prev { left: 24px; transform: translate(-8px, -50%); }
+.hero-carousel-arrow.is-prev svg { transform: rotate(180deg); }
+.hero-carousel-arrow.is-next { right: 24px; transform: translate(8px, -50%); }
+.hero-carousel:hover .hero-carousel-arrow, .hero-carousel-arrow:focus-visible { opacity: 1; transform: translate(0, -50%); }
+.hero-carousel-arrow:hover { color: var(--pink); background: rgba(255,255,255,.9); }
+.hero-carousel-arrow:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+.hero-carousel-arrow.on-dark { border-color: rgba(255,255,255,.35); color: #fff; background: rgba(255,255,255,.16); box-shadow: none; }
+.hero-carousel-arrow.on-dark:hover { color: var(--pink); background: #fff; }
+@media (hover: none), (max-width: 900px) { .hero-carousel-arrow { display: none; } }
 
 /* 카페에서 쓰는 도트 글씨체 (홈 카페 제목 글자만 남겨 둔 작은 파일) */
 @font-face { font-family: "DungGeunMo"; src: url("/home/cafe-pixel-v2.woff2") format("woff2"); font-display: swap; }

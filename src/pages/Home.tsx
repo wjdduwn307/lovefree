@@ -649,6 +649,21 @@ function HeroCarousel({
           </div>
         ))}
       </div>
+      {/* 데스크톱에서 마우스를 올렸을 때만 보이는 이전/다음 화살표 (모바일은 스와이프) */}
+      <button
+        className={`hero-carousel-arrow is-prev ${index === 0 ? "on-dark" : ""}`}
+        aria-label="이전 화면"
+        onClick={() => setIndex((i) => (i + count - 1) % count)}
+      >
+        <Icon name="arrow" size={22} />
+      </button>
+      <button
+        className={`hero-carousel-arrow is-next ${index === 0 ? "on-dark" : ""}`}
+        aria-label="다음 화면"
+        onClick={() => setIndex((i) => (i + 1) % count)}
+      >
+        <Icon name="arrow" size={22} />
+      </button>
       <div
         className={`hero-carousel-dots ${index === 0 ? "on-dark" : ""}`}
         role="tablist"
