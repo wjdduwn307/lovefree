@@ -292,6 +292,7 @@ function RootLayout() {
             title={confirmRequest.title}
             message={confirmRequest.message}
             confirmLabel={confirmRequest.confirmLabel}
+            checkLabel={confirmRequest.checkLabel}
             onCancel={cancelConfirm}
             onConfirm={() => answerConfirm(true)}
           />

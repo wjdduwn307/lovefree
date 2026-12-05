@@ -94,8 +94,13 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   async function handleWithdraw() {
     const ok = await confirm({
       title: "정말 탈퇴할까요?",
-      message:
-        "탈퇴해도 작성한 글은 다른 해방이들을 위해 익명으로 남아요. 혹시 지우고 싶다면, 프로필 페이지 → 내가 쓴 글에서 지워주세요.",
+      message: (
+        <>
+          탈퇴해도 <b className="confirm-highlight">작성한 글은 다른 해방이들을 위해 익명으로 남아요.</b>{" "}
+          혹시 지우고 싶다면, 프로필 페이지 → 내가 쓴 글에서 지워주세요.
+        </>
+      ),
+      checkLabel: "확인했습니다",
       confirmLabel: "탈퇴하기",
     })
     if (!ok) return

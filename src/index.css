@@ -1019,3 +1019,7 @@ strong.left-name { color: #a39ca0; font-weight: 700; }
 .profile-account-actions { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .profile-account-actions .profile-logout { margin-top: 0; }
 .profile-account-actions .profile-logout:disabled { cursor: default; opacity: .6; }
+.confirm-dialog .confirm-highlight { color: #ed1556; font-weight: 700; }
+.confirm-check { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; color: #5f5357; font-size: 13px; font-weight: 600; cursor: pointer; }
+.confirm-check input { width: 16px; height: 16px; margin: 0; accent-color: #ed1556; cursor: pointer; }
+.confirm-ok:disabled { background: #f3b8ca; cursor: not-allowed; filter: none; }
