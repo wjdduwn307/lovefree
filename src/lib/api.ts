@@ -5,7 +5,8 @@ import { supabase } from "./supabase"
 // 데이터 요청은 이 서버로 보내요. 서버가 토큰을 검증하고 권한을 확인한 뒤 DB를 불러요.
 const baseURL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "")
 
-export const api = axios.create({ baseURL, timeout: 15000 })
+// Render 무료 서버는 한동안 요청이 없으면 잠들고, 깨어나는 데 최대 1분 가까이 걸려서 넉넉히 기다림
+export const api = axios.create({ baseURL, timeout: 60000 })
 
 // 로그인했으면 Supabase가 발급한 액세스 토큰을 Authorization 헤더에 실음 (만료 전 자동 갱신은 Supabase SDK가 함)
 api.interceptors.request.use(async (config) => {
