@@ -54,9 +54,10 @@ const LOCATION_HELP: Record<LocationFailure, { title: string; body: string }> = 
 /* ---------- 작은 조각들 ---------- */
 
 // 작성자마다 고정된 색 (작성자 ID는 모르고 색 번호만 받음)
-function PlaceAvatar({ tone, size = "" }: { tone: number; size?: "small" | "" }) {
+// 탈퇴한 사람(left)의 후기는 회색
+function PlaceAvatar({ tone, size = "", left = false }: { tone: number; size?: "small" | ""; left?: boolean }) {
   return (
-    <span className={`place-avatar place-tone-${tone % 8} ${size}`} aria-hidden="true">
+    <span className={`place-avatar ${left ? "author-left" : `place-tone-${tone % 8}`} ${size}`} aria-hidden="true">
       해
     </span>
   )
@@ -584,10 +585,10 @@ function MapTab({
               )}
               {selected.reviews.map((review) => (
                 <button className="place-mini-review" key={review.id} onClick={() => onOpenReview(review)}>
-                  <PlaceAvatar tone={review.authorTone} size="small" />
+                  <PlaceAvatar tone={review.authorTone} size="small" left={review.authorLeft} />
                   <span>
                     <span className="place-mini-meta">
-                      <AuthorName admin={review.isAdminAuthor} name="해방이" />
+                      <AuthorName admin={review.isAdminAuthor} name="해방이" left={review.authorLeft} />
                       <Stars rating={review.rating} />
                       <small>{review.time}</small>
                     </span>
@@ -664,8 +665,8 @@ function FeedTab({
                 </span>
               </button>
               <div className="place-card-author">
-                <PlaceAvatar tone={review.authorTone} />
-                <AuthorName admin={review.isAdminAuthor} name="해방이" />
+                <PlaceAvatar tone={review.authorTone} left={review.authorLeft} />
+                <AuthorName admin={review.isAdminAuthor} name="해방이" left={review.authorLeft} />
                 <PlaceLikeButton review={review} onDone={onRefresh} />
               </div>
               <button className="place-card-copy" onClick={() => onOpenReview(review)}>
@@ -733,8 +734,8 @@ function ReviewModal({
             ×
           </button>
           <div className="place-card-author">
-            <PlaceAvatar tone={review.authorTone} />
-            <AuthorName admin={review.isAdminAuthor} name="해방이" />
+            <PlaceAvatar tone={review.authorTone} left={review.authorLeft} />
+            <AuthorName admin={review.isAdminAuthor} name="해방이" left={review.authorLeft} />
             <small>{review.time}</small>
           </div>
           <div className="place-modal-place">

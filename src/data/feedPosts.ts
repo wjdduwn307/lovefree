@@ -25,6 +25,8 @@ export type FeedPost = {
   isAdminAuthor: boolean
   isSaved: boolean
   isLiked: boolean
+  // 탈퇴한 사람이 쓴 글 → "떠난 해방이"(회색)로 표시
+  authorLeft: boolean
   resolution?: Resolution
 }
 
@@ -43,6 +45,8 @@ export type PostComment = {
   // 도움됐어요(댓글 공감) 수와 내가 눌렀는지
   likes: number
   isLiked: boolean
+  // 탈퇴한 사람이 쓴 댓글
+  authorLeft: boolean
 }
 
 export type RelationshipStatus = "솔로" | "커플" | "부부"
@@ -77,6 +81,7 @@ type ApiPost = {
   isMine: boolean
   isAdminAuthor: boolean
   isLiked: boolean
+  authorLeft: boolean
   resolution: { title: string; body: string; changed: string[]; createdAt: string } | null
 }
 
@@ -92,6 +97,7 @@ type ApiComment = {
   deleted: boolean
   likes: number
   isLiked: boolean
+  authorLeft: boolean
 }
 
 const MISSING = "미입력"
@@ -135,6 +141,7 @@ function toPost(row: ApiPost): FeedPost {
     isAdminAuthor: row.isAdminAuthor,
     isSaved: Boolean(row.savedAt),
     isLiked: row.isLiked,
+    authorLeft: row.authorLeft ?? false,
     resolution: row.resolution
       ? {
           title: row.resolution.title,
@@ -219,6 +226,7 @@ export async function fetchComments(postId: number): Promise<PostComment[]> {
     deleted: row.deleted,
     likes: row.likes,
     isLiked: row.isLiked,
+    authorLeft: row.authorLeft ?? false,
   }))
 }
 

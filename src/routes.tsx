@@ -52,6 +52,7 @@ import Write from "./pages/Write"
 import WriteReview from "./pages/WriteReview"
 import WritePlaceReview from "./pages/WritePlaceReview"
 import type { Page } from "./types"
+import { takeWithdrawn } from "./data/account"
 
 // Page 이름 -> 주소(URL) 대응표. 페이지가 늘면 여기에 한 줄 추가
 const paths: Record<Page, string> = {
@@ -215,11 +216,16 @@ function RootLayout() {
 
   // 로그아웃하면 화면 가운데에 잠깐 안내를 띄움 (관리자 화면처럼 페이지가 바뀌어도 유지)
   const [logoutNotice, setLogoutNotice] = useState(0)
+  // 회원 탈퇴로 로그아웃된 경우 안내 문구를 바꿈
+  const [withdrawNotice, setWithdrawNotice] = useState(false)
   // 비밀번호 재설정 메일의 링크로 들어오면 새 비밀번호 창을 띄움
   const [recovering, setRecovering] = useState(passwordRecoveryPending)
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") setLogoutNotice(Date.now())
+      if (event === "SIGNED_OUT") {
+        setWithdrawNotice(takeWithdrawn())
+        setLogoutNotice(Date.now())
+      }
       if (event === "PASSWORD_RECOVERY") setRecovering(true)
     })
     return () => data.subscription.unsubscribe()
@@ -276,8 +282,8 @@ function RootLayout() {
               <span className="brand-mark">
                 <Icon name="heart" size={22} />
               </span>
-              <strong>로그아웃 되었습니다</strong>
-              <p>다음에 또 만나요</p>
+              <strong>{withdrawNotice ? "탈퇴가 완료되었어요" : "로그아웃 되었습니다"}</strong>
+              <p>{withdrawNotice ? "그동안 함께해줘서 고마워요" : "다음에 또 만나요"}</p>
             </div>
           </div>
         )}

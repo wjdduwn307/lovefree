@@ -116,11 +116,15 @@ export function AuthorName({
   admin,
   name,
   highlight = false,
+  left = false,
 }: {
   admin: boolean
   name: string
   highlight?: boolean
+  // 탈퇴한 사람이 쓴 글·댓글·후기
+  left?: boolean
 }) {
+  if (left) return <strong className="left-name">떠난 해방이</strong>
   if (admin) return <strong className="admin-name">관리자 해방이</strong>
   return <strong className={highlight ? "author-name" : undefined}>{name}</strong>
 }
@@ -295,11 +299,11 @@ function StoryCard({
     >
       <div className="story-meta">
         <span
-          className={`avatar avatar-${storyTones[story.id % storyTones.length]}`}
+          className={`avatar avatar-${storyTones[story.id % storyTones.length]}${story.authorLeft ? " author-left" : ""}`}
           aria-hidden="true"
         />
         <div>
-          <AuthorName admin={story.isAdminAuthor} name="익명의 해방이" />
+          <AuthorName admin={story.isAdminAuthor} name="익명의 해방이" left={story.authorLeft} />
           <span>
             {/* 글쓴이가 프로필에 설정한 관계 상태·기간 (글 쓸 때 기준) */}
             {relationship && (

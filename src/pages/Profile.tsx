@@ -12,8 +12,11 @@ import {
   MAX_YEARS,
   parseRelationship,
 } from "../lib/relationship"
+import { deleteAccount } from "../data/account"
+import { ApiError } from "../lib/api"
 import { supabase } from "../lib/supabase"
 import { useConfirm } from "../lib/confirm"
+import { useToast } from "../lib/toast"
 import { useIsAdmin } from "../lib/useIsAdmin"
 import { useSession } from "../lib/useSession"
 import type { Page } from "../types"
@@ -84,6 +87,28 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
   const [saved, setSaved] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
   const confirm = useConfirm()
+  const showToast = useToast()
+  const [withdrawing, setWithdrawing] = useState(false)
+
+  // 회원 탈퇴: 글·댓글·장소 후기는 "떠난 해방이"의 글로 남고, 계정·프로필·공감·저장 목록은 지워짐
+  async function handleWithdraw() {
+    const ok = await confirm({
+      title: "정말 탈퇴할까요?",
+      message:
+        "탈퇴해도 작성한 글은 다른 해방이들을 위해 익명으로 남아요. 혹시 지우고 싶다면, 프로필 페이지 → 내가 쓴 글에서 지워주세요.",
+      confirmLabel: "탈퇴하기",
+    })
+    if (!ok) return
+    setWithdrawing(true)
+    try {
+      await deleteAccount()
+      onNavigate("home")
+    } catch (error) {
+      showToast(error instanceof ApiError && error.status === 403 ? error.message : "탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.")
+    } finally {
+      setWithdrawing(false)
+    }
+  }
 
   async function handleSave(event: FormEvent) {
     event.preventDefault()
@@ -210,7 +235,8 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
               </button>
             )}
             {session && (
-              // 로그아웃하면 전체 화면에 "로그아웃 되었습니다" 안내가 뜨고 홈으로 이동
+              <div className="profile-account-actions">
+              {/* 로그아웃하면 전체 화면에 "로그아웃 되었습니다" 안내가 뜨고 홈으로 이동 */}
               <button
                 className="profile-logout"
                 type="button"
@@ -226,6 +252,18 @@ export default function Profile({ profile, onNavigate }: ScreenProps) {
               >
                 로그아웃
               </button>
+              {/* 관리자 계정은 탈퇴할 수 없어서 버튼을 숨김 (서버에서도 막음) */}
+              {!isAdmin && (
+                <button
+                  className="profile-logout"
+                  type="button"
+                  disabled={withdrawing}
+                  onClick={() => void handleWithdraw()}
+                >
+                  {withdrawing ? "탈퇴하는 중…" : "탈퇴하기"}
+                </button>
+              )}
+              </div>
             )}
           </div>
 

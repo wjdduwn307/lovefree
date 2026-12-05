@@ -110,7 +110,7 @@ export default function Detail({
         key={item.id}
       >
         {isReply && <span className="reply-mark" aria-hidden="true">ㄴ</span>}
-        <span className={`comment-avatar comment-avatar-${(tone % 4) + 1}`}>
+        <span className={`comment-avatar comment-avatar-${(tone % 4) + 1}${item.authorLeft ? " author-left" : ""}`}>
           <Icon name="heart" size={15} />
         </span>
         <div>
@@ -123,6 +123,7 @@ export default function Detail({
                   admin={item.isAdminAuthor}
                   name={item.isAuthor ? "글쓴 해방이" : "해방이"}
                   highlight={item.isAuthor}
+                  left={item.authorLeft}
                 />
                 {displayRelationship(item.relationship) && (
                   <span>{displayRelationship(item.relationship)}</span>
@@ -195,11 +196,11 @@ export default function Detail({
           <h1>{post.title}</h1>
 
           <div className="detail-author-panel">
-            <span className="detail-avatar">
+            <span className={`detail-avatar${post.authorLeft ? " author-left" : ""}`}>
               <Icon name="heart" size={22} />
             </span>
             <div className="detail-author-name">
-              <AuthorName admin={post.isAdminAuthor} name="익명의 해방이" />
+              <AuthorName admin={post.isAdminAuthor} name="익명의 해방이" left={post.authorLeft} />
               <span>마음을 나눈 해방이</span>
             </div>
             <dl>

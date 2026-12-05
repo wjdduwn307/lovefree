@@ -17,13 +17,13 @@ export function FeedCard({
   return (
     <button className="feed2-card" onClick={() => onSelect(post)}>
       <span
-        className={`feed-mini-avatar feed2-avatar feed-avatar-${(post.id % 4) + 1}`}
+        className={`feed-mini-avatar feed2-avatar feed-avatar-${(post.id % 4) + 1}${post.authorLeft ? " author-left" : ""}`}
       >
         <Icon name="heart" size={17} />
       </span>
       <div className="feed2-card-content">
         <div className="feed2-meta">
-          <AuthorName admin={post.isAdminAuthor} name="익명의 해방이" />
+          <AuthorName admin={post.isAdminAuthor} name="익명의 해방이" left={post.authorLeft} />
           {relationship && (
             <>
               <i />

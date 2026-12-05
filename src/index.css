@@ -1011,3 +1011,11 @@ button.b-place-item:hover strong { color: var(--pink); }
 .admin-inquiry-body { margin: 10px 0 12px; color: #41363a; font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 .admin-inquiry-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .admin-inquiry-actions .admin-action { padding: 0 12px; height: 32px; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* 탈퇴한 사람(떠난 해방이)의 글·댓글·후기: 이름과 아바타를 회색으로 */
+strong.left-name { color: #a39ca0; font-weight: 700; }
+.author-left { color: #9b9599 !important; background: #ecebec !important; }
+.author-left svg { fill: rgba(155, 149, 153, .12) !important; }
+.profile-account-actions { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.profile-account-actions .profile-logout { margin-top: 0; }
+.profile-account-actions .profile-logout:disabled { cursor: default; opacity: .6; }

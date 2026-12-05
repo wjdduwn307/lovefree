@@ -31,6 +31,8 @@ export type PlaceReview = {
   authorTone: number
   likes: number
   isLiked: boolean
+  // 탈퇴한 사람이 쓴 후기 → "떠난 해방이"(회색)로 표시
+  authorLeft: boolean
 }
 
 // 지도에 찍는 장소 하나 = 그 장소의 후기 묶음
@@ -48,7 +50,7 @@ type ApiPlaceReview = Omit<PlaceReview, "time">
 const BUCKET = "place-images"
 
 function toReview(row: ApiPlaceReview): PlaceReview {
-  return { ...row, time: relativeTime(row.createdAt) }
+  return { ...row, authorLeft: row.authorLeft ?? false, time: relativeTime(row.createdAt) }
 }
 
 export async function fetchPlaceReviews() {
